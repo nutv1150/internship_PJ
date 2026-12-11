@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131217">
+  <title>DabbleDuck — วันนี้</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="moves.js"></script><script defer src="app.js"></script><script defer src="training.js"></script><script defer src="screens.js"></script><script defer src="nutrition.js"></script><script defer src="navigation.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">ข้ามไปที่เนื้อหา</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <button type="button" class="brand" data-nav="home" aria-label="DabbleDuck หน้าหลัก">
+        <img src="assets/mark.svg" width="36" height="36" alt="">
+        <span>Dabble<span class="brand-accent">Duck</span></span>
+      </button>
+      <button type="button" class="button button-accent header-cta" data-nav="membership" id="trial-cta">ทดลองใช้ฟรี</button>
+    </div>
+  </header>
+  <div class="shell app-layout">
+    <nav class="main-nav" aria-label="เมนูหลัก">
+      <button type="button" data-nav="home" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>วันนี้</span>
+      </button>
+      <button type="button" data-nav="programs">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m3-7v10m3-8v6m0-3h6m0-3v6m3-8v10m3-7v4"/></svg><span>โปรแกรม</span>
+      </button>
+      <button type="button" data-nav="food">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m13-18c-3 2-5 5-5 9h5m0-9v18"/></svg><span>อาหาร</span>
+      </button>
+      <button type="button" data-nav="history">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15v-3m5 3V8m5 7V5"/></svg><span>ประวัติ</span>
+      </button>
+      <button type="button" data-nav="profile">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/></svg><span>โปรไฟล์</span>
+      </button>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <details class="photo-credits">
+        <summary>เครดิตภาพถ่ายและสื่อสาธิต</summary>
+        <ul>
+          <li><a href="media-sources.md" target="_blank" rel="noopener">ดูแหล่งสื่อและสิทธิ์การใช้รายท่า</a></li>
+          <li>ภาพสาธิตท่าฝึกจาก <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a> · คลิปเปิดจากช่องของผู้จัดทำที่ระบุในแต่ละคลาส</li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:USMC-110816-F-2786W-005.jpg" target="_blank" rel="noopener">Courtney C. White / U.S. Marine Corps</a> · สาธารณสมบัติ</li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Pratiquante_de_halt%C3%A9rophilie_(CrossFit).jpg" target="_blank" rel="noopener">Greg Westfall</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a> · ครอปในการแสดงผล</li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:US_Army_51674_aerobathon_knight.jpg" target="_blank" rel="noopener">Crystal Abbott / U.S. Army</a> · สาธารณสมบัติ</li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Athletics_relay.jpg" target="_blank" rel="noopener">Swethasakthivel</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · ครอปในการแสดงผล</li>
+        </ul>
+      </details>
+    </div>
+  </footer>
+</body>
+</html>
