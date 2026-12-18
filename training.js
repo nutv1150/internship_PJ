@@ -18,13 +18,24 @@ const strengthPlans = {
     beginner: [['kneePush'],['row','selfRow'],['curl','proneW'],['raise','bird'],['deadbug']],
     intermediate: [['bench','push'],['row','selfRow'],['pulldown','proneW'],['press','raise','bird'],['extension','deadbug'],['plank']],
   },
+  push: {
+    warm: ['warm','twist'], cool: ['chestStretch','shoulder'],
+    beginner: [['kneePush','push'],['press','raise','bird'],['raise','proneW'],['extension','deadbug'],['plank']],
+    intermediate: [['bench','push'],['press','raise'],['push','kneePush'],['raise','bird'],['extension','deadbug'],['plank']],
+  },
+  pull: {
+    warm: ['warm','twist'], cool: ['backStretch','shoulder'],
+    beginner: [['row','selfRow'],['pulldown','proneW'],['curl','bird'],['deadbug']],
+    intermediate: [['row','selfRow'],['pulldown','proneW'],['curl','selfRow'],['bird'],['deadbug'],['plank']],
+  },
   lower: {
     warm: ['swing','hipCircle','squat'], cool: ['quadStretch','hipStretch','cool'],
     beginner: [['squat'],['bridge','hinge'],['stepup','lunge'],['calf'],['deadbug']],
     intermediate: [['goblet','squat'],['rdl','hinge'],['lunge'],['bridge','bird'],['stepup','deadbug'],['calf']],
   },
 };
-function usesLoad(move) { return move.equipment.includes('ดัมเบล') || move.equipment.includes('เครื่องดึงหลัง'); }
+const loadedGear = ['ดัมเบล', 'เครื่องดึงหลัง', 'บาร์เบล', 'เคเบิล', 'เครื่องยิม', 'สมิธแมชชีน'];
+function usesLoad(move) { return move.equipment.some(e => loadedGear.includes(e)); }
 function setSeconds(dose) { return dose.sets*dose.reps*dose.secondsPerRep + (dose.sets-1)*dose.restSeconds; }
 function strengthStep(id, phase, level) {
   const original = moves[id], beginner = level === 'beginner';
@@ -33,7 +44,9 @@ function strengthStep(id, phase, level) {
     const seconds = phase===2 ? 40 : (beginner ? 20 : 30);
     dose = {seconds,restSeconds:0};
   } else {
-    dose = {...original.dose, sets: beginner ? original.dose.sets : original.dose.sets + 1};
+    // ท่าในแพ็ก: ระดับปานกลางเพิ่มเซ็ตเฉพาะท่าเสริม (ท่าหลักคง 3 เซ็ต) เพื่อไม่ให้วันละ 8-9 ท่ายาวเกินไป
+    const extra = beginner || (original.pack && original.kind === 'c') ? 0 : 1;
+    dose = {...original.dose, sets: original.dose.sets + extra};
   }
   const move = {...original,dose};
   const seconds = dose.sets ? setSeconds(dose) : dose.seconds;
@@ -44,8 +57,9 @@ function strengthRoutine(split,level,equipment) {
   const available=id=>moves[id].equipment.every(item=>equipment.includes(item));
   const warm=plan.warm.filter(available);
   if(level==='intermediate' && split==='full')warm.push('inchworm');
-  const main=plan[level].map(slot=>slot.find(available));
-  return [warm,main,plan.cool.filter(available)].flatMap((ids,phase)=>ids.map(id=>strengthStep(id,phase,level)));
+  const main=typeof useRegionPlan==='function'&&useRegionPlan()?regionMain(split,level,available):plan[level].map(slot=>slot.find(available)).filter(Boolean);
+  const steps=[warm,main,plan.cool.filter(available)].flatMap((ids,phase)=>ids.map(id=>strengthStep(id,phase,level)));
+  return typeof flowStrengthExtras==='function'?flowStrengthExtras(steps,split,level,available):steps;
 }
 function courtDaySteps(length,day,focus){
   const days=lengths[length].days;
@@ -66,10 +80,12 @@ function courtDaySteps(length,day,focus){
 }
 function routineFor(mode, option, day=1, focus=null){
   const program=programs[mode].options[option];
+  if(mode==='sport' && state.flowSport && typeof flowSportSteps==='function')return flowSportSteps(program.path);
+  if(mode==='dance' && typeof flowFilterDance==='function')return flowFilterDance(routineForBase(mode,option,program));
   if(program.path==='running')return runningDaySteps(day,focus);
   if(isCourt(mode,option))return courtDaySteps(state.length,day,focus);
   if(sportGuides[program.path])return guidedDaySteps(program.path,state.length,day,focus);
-  if(mode==='strength')return strengthRoutine(program.split,state.strengthLevel,person.equipment||[]);
+  if(mode==='strength'){const steps=strengthRoutine(program.split,state.strengthLevel,typeof strengthEquipment==='function'?strengthEquipment():person.equipment||[]);return typeof applyStrengthEdits==='function'?applyStrengthEdits(steps):steps;}
   return program.routine.flatMap((ids, phase) => ids.map(id => {
     const move = moves[id];
     const dose = move.dose;
@@ -78,6 +94,9 @@ function routineFor(mode, option, day=1, focus=null){
       : program.secondsByMove?.[id] ?? dose.seconds;
     return {move, phase, seconds, video: move.video};
   }));
+}
+function routineForBase(mode,option,program){
+  return program.routine.flatMap((ids, phase) => ids.map(id => ({move:moves[id], phase, seconds:moves[id].dose.sets?setSeconds(moves[id].dose):program.secondsByMove?.[id] ?? moves[id].dose.seconds, video:moves[id].video})));
 }
 function planSeconds(steps) { return steps.reduce((sum, step) => sum + step.seconds, 0); }
 function durationText(seconds) {
@@ -96,7 +115,7 @@ let clockEnd;
 function newTraining(focus=null) {
   training = {index:0,set:0,started:false,partial:false,cycle:1,actual:{},speed:1,pathFocus:focus,
     steps:routineFor(state.mode,state.option,state.day,focus).map(step=>({...step,left:step.seconds,done:false,
-      sets:Array.from({length:step.move.dose.sets || 0},()=>({kg:usesLoad(step.move)?'':'0',rep:''}))}))};
+      sets:Array.from({length:step.move.dose.sets || 0},()=>({kg:usesLoad(step.move)?'':'0',rep:'',rir:'',type:'work',done:false}))})).map(prepareStrengthStep),prs:[],flash:''};
   draftFeedback = { fatigue: '', pain: '', minutes: '' };
 }
 function dayKind(d) {
@@ -112,7 +131,7 @@ function sportCalendar() {
     const d=i+1, kind=dayKind(d);
     return `<button class="day-cell" data-day="${d}" aria-pressed="${state.day===d}"><b>${d}</b><small>${kind}</small></button>`;
   }).join('')}</div>${state.length===2 ? act('วนแผนเดือนถัดไป · รอบปัจจุบัน '+training.cycle,'cycle','soft') : ''}
-  ${isCourt()?'<label class="field">เวลาฝึกพาเดลต่อวัน<select id="court-minutes">'+courtMinutesOptions.map(minutes=>'<option value="'+minutes+'" '+(minutes===state.courtMinutes?'selected':'')+'>'+minutes+' นาที</option>').join('')+'</select></label><p class="caption">รวมวอร์มอัปและคูลดาวน์ วันซ้อมจริงจะลดเวลาฝึกทักษะลงครึ่งหนึ่ง</p>':''}
+  ${isCourt()?'<label class="field">เวลาฝึกพาเดลต่อวัน<select id="court-minutes">'+courtMinutesOptions.map(minutes=>'<option value="'+minutes+'" '+(minutes===state.courtMinutes?'selected':'')+'>'+minutes+' นาที</option>').join('')+'</select></label><p class="caption">รวมวอร์มอัปและคูลดาวน์</p>':''}
   ${!isPathRestDay(state.day) && activeSportPath()!=='waterSki'?`<label class="check"><input id="actual" type="checkbox" ${practiceDay(state.day)?'checked':''}> ${isRunning()?'วันนี้วิ่งจริงมาแล้ว · ลดช่วงฝึกหลัก':'วันนี้มีซ้อมกีฬาจริง'}</label>`:''}</section>`;
 }
 function practiceDay(day) {
@@ -124,28 +143,129 @@ function adjustedSeconds(step) {
   return Math.round(step.seconds / 2);
 }
 function trainingSeconds() { return training.steps.reduce((total,s)=>total+adjustedSeconds(s),0); }
+function stepThumb(move) {
+  const frame = move.frames?.find(f => f.src);
+  const video = typeof demonstrationVideos !== 'undefined' && demonstrationVideos[move.id];
+  const src = frame ? frame.src : video ? 'https://i.ytimg.com/vi/' + video.id + '/mqdefault.jpg' : '';
+  const fallback = icon(programs[state.mode].symbol);
+  if (!frame && move.video && move.video.endsWith('.mp4')) return `<span class="step-thumb"><video src="${move.video}#t=1" muted playsinline preload="metadata" aria-hidden="true"></video></span>`;
+  return `<span class="step-thumb">${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.fallback))" data-fallback="${esc(fallback)}">` : fallback}</span>`;
+}
+function stepDose(s) {
+  const dose = s.move.dose;
+  return dose.sets && !s.move.reviewOnly ? `${dose.sets} × ${dose.reps} ครั้ง` : durationText(adjustedSeconds(s));
+}
 function preview() {
   const sport = state.mode === 'sport';
   const restDay = sport && (dayKind(state.day)==='พัก' || !training.steps.length);
+  const program = programs[state.mode];
   const equipment = [...new Set(training.steps.flatMap(s=>s.move.equipment))].join(' · ') || 'ใช้น้ำหนักตัว';
-  return screen(programs[state.mode].options[state.option].name,`${state.mode==='strength'?'<p class="notice">'+strengthLevels[state.strengthLevel]+' · '+training.steps.filter(s=>s.phase===1).length+' ท่าหลัก</p>':''}${sport?sportCalendar():''}${hasSportPath()?courtPanel():''}<section class="panel routine-preview"><h2>รายการท่าก่อนเริ่มฝึก</h2>
-    <p class="caption routine-meta">${restDay?'วันพัก · เลือกวันฝึกในปฏิทิน':'เวลาตามแผน '+durationText(trainingSeconds())+' · '+equipment}</p>
-    ${isRunning() && training.steps.length ? '<p class="caption">ฝึกเบา ๆ ในระดับที่ยังพูดได้ ปรับเป็นเดินเมื่อจำเป็น</p>' : ''}
-    ${training.steps.some(s=>s.move.dose.sets)?'<p class="caption">เวลาเวทเป็นค่าประมาณ รวมเวลาทำซ้ำและพักระหว่างเซ็ต</p>':''}
-    <ol class="routine guide-list">${training.steps.map((s,index)=>`<li><button type="button" data-guide="${index}"><span><small>${s.move.beatCues?(s.move.beatCues.length===8 && s.move.id.endsWith("Eight")?"ชุด 8 จังหวะ":"ท่าพื้นฐาน"):phases[s.phase]} · ${durationText(adjustedSeconds(s))}</small><strong>${s.move.name}</strong></span><span>ดูท่า ›</span></button></li>`).join('')}</ol>
-    <div class="section-actions"><button class="button button-accent wide" data-act="start" ${restDay?'disabled':''}>เริ่มฝึก ${icon('arrow')}</button>${state.mode==='dance'?act('ฝึกเป็นแล้ว · ข้ามไปคลาสเต็ม','jump-class','soft'):''}</div></section>`);
+  const label = s => s.move.beatCues ? (s.move.beatCues.length===8 && s.move.id.endsWith("Eight") ? "ชุด 8 จังหวะ" : "ท่าพื้นฐาน") : phases[s.phase];
+  return `<div class="page narrow workout-preview"><button type="button" class="back" data-act="back">${icon('back')}ย้อนกลับ</button>
+    <header class="workout-hero"><img src="assets/${program.photo}" alt="" fetchpriority="high"><div>
+      <span class="eyebrow">${program.title}</span><h1>${program.options[state.option].name}</h1>
+      <div class="hero-stats">${restDay ? '<span>วันพัก</span>' : `<span>${icon('list')}<b>${training.steps.length}</b> ท่า</span><span>${icon('clock')}<b>${durationText(trainingSeconds())}</b></span>${state.mode==='strength'?`<span>${icon('bolt')}<b>${strengthLevels[state.strengthLevel]}</b></span>`:''}`}</div>
+    </div></header>
+    <div class="stack">${typeof flowPreviewNote==='function'?flowPreviewNote():''}${sport?sportCalendar():''}
+    <section class="routine-preview">
+      <div class="section-heading"><h2>ท่าฝึก (${training.steps.length})</h2>${chip('dumbbell',equipment)}</div>
+      ${restDay ? '<p class="caption">วันพัก · เลือกวันฝึกในปฏิทิน</p>' : ''}
+      ${isRunning() && training.steps.length ? '<p class="caption">ฝึกเบาๆ พอพูดได้</p>' : ''}
+      <ol class="step-list">${training.steps.map((s,index)=>`<li${previewEditable(s)?' class="step-editable"':''}><button type="button" data-guide="${index}">${stepThumb(s.move)}<span class="step-text"><strong>${s.move.name}</strong><small>${s.focus?'เน้น'+s.focus:s.cardio?'คาร์ดิโอเสริม':s.swappedFrom?'แทน '+esc(s.swappedFrom):s.move.pack||s.edited?esc(s.move.muscles):label(s)}</small></span><span class="step-dose">${stepDose(s)}</span></button>${previewEditable(s)?previewEdit(s,index):''}</li>`).join('')}</ol>
+      <div class="start-dock"><button class="button button-accent wide" data-act="start" ${restDay?'disabled':''}>${icon('play')} เริ่มฝึก</button>${state.mode==='dance'?act('ฝึกเป็นแล้ว · ข้ามไปคลาสเต็ม','jump-class','link'):''}</div>
+    </section>${hasSportPath()?courtPanel():''}</div></div>`;
 }
 let inspectedStep = 0;
 let libraryStep = null;
 function strengthLibrary(){
   const sections=Object.entries(strengthGroups).map(([group,ids],index)=>{
     const phase=index===0?0:group.startsWith('คูลดาวน์')?2:1;
-    return `<details class="panel" ${index===0?'open':''}><summary><strong>${group}</strong> · ${ids.length} ท่า</summary><ol class="routine guide-list">${ids.map(id=>`<li><button type="button" data-library-move="${id}" data-phase="${phase}"><span><small>${moves[id].english}</small><strong>${moves[id].name}</strong></span><span>ดูท่า ›</span></button></li>`).join('')}</ol></details>`;
+    return `<details class="panel" ${index===0?'open':''}><summary><strong>${group}</strong> · ${ids.length} ท่า</summary><ol class="routine guide-list">${ids.map(id=>`<li><button type="button" data-library-move="${id}" data-phase="${phase}"><span><strong>${moves[id].name}</strong></span><span>ดูท่า ›</span></button></li>`).join('')}</ol></details>`;
   });
-  return screen('คลังท่าเวท',sections.join(''));
+  return screen('คลังท่าเวท',`<button type="button" class="button button-soft wide" data-act="records">${icon('bolt')} สถิติส่วนตัวของแต่ละท่า</button>`+sections.join('')+`<button type="button" class="button button-accent wide" data-vlib-home>คลังวิดีโอ ${videoLib.length} ท่า ${icon('arrow')}</button>`);
 }
 let motionInterval;
 function stopMotion() { clearInterval(motionInterval); motionInterval=null; }
+// Reel-style demo clip: vertical 9:16 card that loops the move's own licensed clip.
+// Top: step bars + the muscles this move works (pop in with a check).
+// Bottom: the "วิธีทำ" steps shown one at a time, in time with each loop of the clip.
+// Only moves with a `video` path in moves.js get one. If the file is missing, the reel removes itself.
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function muscleChips(text) { return String(text || '').split(/\s*และ\s*|\s+/).filter(Boolean); }
+function moveClip(move) {
+  if (!move.video) return '';
+  const poster = move.frames[0] && move.frames[0].src ? ` poster="${move.frames[0].src}"` : '';
+  const cues = move.instructions.slice(0, 4);
+  const still = reduceMotion();
+  return `<figure class="reel${still ? ' paused' : ''}" data-reel data-cues="${esc(JSON.stringify(cues))}">
+    <div class="reel-bars" aria-hidden="true">${cues.map(() => '<i><b></b></i>').join('')}</div>
+    <ul class="reel-muscles" aria-label="กล้ามเนื้อที่ใช้">${muscleChips(move.muscles).map((name, i) => `<li style="--i:${i}"><span>${esc(name)}</span><i>${icon('check')}</i></li>`).join('')}</ul>
+    <video muted loop playsinline ${still ? '' : 'autoplay'} preload="metadata" aria-label="วิดีโอสาธิต ${esc(move.name)}"${poster}><source src="${move.video}" type="video/mp4" onerror="this.closest('.reel').remove()"></video>
+    <figcaption class="reel-cue"><span class="reel-step">ขั้นที่ <b>1</b>/${cues.length}</span><p>${esc(cues[0] || '')}</p></figcaption>
+    <div class="reel-ui">
+      <button type="button" class="reel-btn" data-reel-play aria-label="${still ? 'เล่นวิดีโอ' : 'หยุดวิดีโอชั่วคราว'}">${icon(still ? 'play' : 'pause')}</button>
+      <button type="button" class="reel-btn" data-reel-slow aria-pressed="false">ช้า ×0.5</button>
+    </div>
+  </figure>`;
+}
+let reelFrame = null;
+function reelTick() {
+  reelFrame = null;
+  let playing = false;
+  for (const reel of document.querySelectorAll('.reel')) {
+    const video = reel.querySelector('video');
+    if (!video || !video.duration) continue;
+    if (!video.paused) playing = true;
+    const cues = JSON.parse(reel.dataset.cues || '[]');
+    if (!cues.length) continue;
+    const progress = (video.currentTime / video.duration) * cues.length;
+    const step = Math.min(cues.length - 1, Math.floor(progress));
+    reel.querySelectorAll('.reel-bars b').forEach((bar, i) => {
+      bar.style.transform = `scaleX(${i < step ? 1 : i === step ? progress - step : 0})`;
+    });
+    if (reel.dataset.step !== String(step)) {
+      reel.dataset.step = step;
+      const cue = reel.querySelector('.reel-cue');
+      cue.querySelector('b').textContent = step + 1;
+      cue.querySelector('p').textContent = cues[step];
+      cue.classList.remove('swap'); void cue.offsetWidth; cue.classList.add('swap');
+    }
+  }
+  if (playing) reelFrame = requestAnimationFrame(reelTick);
+}
+function setReelPlaying(reel, play) {
+  const video = reel.querySelector('video');
+  if (play) video.play().catch(() => {}); else video.pause();
+}
+document.addEventListener('play', e => {
+  const reel = e.target.closest && e.target.closest('.reel');
+  if (!reel) return;
+  reel.classList.remove('paused');
+  const button = reel.querySelector('[data-reel-play]');
+  button.innerHTML = icon('pause'); button.setAttribute('aria-label', 'หยุดวิดีโอชั่วคราว');
+  if (!reelFrame) reelFrame = requestAnimationFrame(reelTick);
+}, true);
+document.addEventListener('pause', e => {
+  const reel = e.target.closest && e.target.closest('.reel');
+  if (!reel) return;
+  reel.classList.add('paused');
+  const button = reel.querySelector('[data-reel-play]');
+  button.innerHTML = icon('play'); button.setAttribute('aria-label', 'เล่นวิดีโอ');
+}, true);
+document.addEventListener('loadedmetadata', e => { if (e.target.closest && e.target.closest('.reel')) reelTick(); }, true);
+document.addEventListener('click', e => {
+  const reel = e.target.closest('.reel');
+  if (!reel) return;
+  const video = reel.querySelector('video');
+  const slow = e.target.closest('[data-reel-slow]');
+  if (slow) {
+    const on = slow.getAttribute('aria-pressed') !== 'true';
+    video.playbackRate = on ? 0.5 : 1;
+    slow.setAttribute('aria-pressed', String(on));
+    return;
+  }
+  if (e.target.closest('[data-reel-play]') || e.target === video) setReelPlaying(reel, video.paused);
+});
 function posePair(move) {
   const ready = move.frames.every(f=>f.src);
   const pair=move.frames.map((frame,i)=>{
@@ -155,7 +275,7 @@ function posePair(move) {
       : `<div class="shot-brief"><b>${move.name}</b><small>รอสื่อ · ภาพที่ต้องถ่าย</small><span>${frame.label}</span></div>`;
     return `<figure>${content}<figcaption>${position} · ${i+1}/2${ready?'<small>'+frame.label+'</small>':''}</figcaption></figure>`;
   });
-  return `<section class="pose-view"><div class="motion-pair">${pair.join('<span class="motion-arrow" aria-hidden="true">→</span>')}</div>
+  return `<section class="pose-view">${moveClip(move)}<div class="motion-pair">${pair.join('<span class="motion-arrow" aria-hidden="true">→</span>')}</div>
     ${ready?'<button type="button" class="button button-soft" data-motion aria-pressed="false">▶ ดูภาพสลับ</button>':''}</section>`;
 }
 function toggleMotion(button) {
@@ -169,10 +289,14 @@ function toggleMotion(button) {
 }
 function moveGuide(s) {
   const m=s.move, dose=m.dose;
-  const prescription=m.reviewOnly ? 'เวลาทบทวน '+durationText(adjustedSeconds(s)) : dose.sets ? dose.sets+' เซ็ต × '+dose.reps+' ครั้ง · ประมาณ '+dose.secondsPerRep+' วิ./ครั้ง · พักระหว่างเซ็ต '+durationText(dose.restSeconds) : 'ฝึก '+durationText(adjustedSeconds(s))+' · พักตามแผน 0 วิ. (กดพักเองได้ 30 วิ.)';
-  return `<p class="guide-meta">${m.english} · ${m.level}</p><p class="caption">อุปกรณ์ · ${m.equipment.join(' · ') || 'ใช้น้ำหนักตัว'}</p>
+  const tile=(symbol,value,label)=>`<div>${icon(symbol)}<strong>${value}</strong><small>${label}</small></div>`;
+  const prescription=m.reviewOnly ? tile('clock',durationText(adjustedSeconds(s)),'ทบทวน')
+    : dose.sets ? tile('layers',dose.sets,'เซ็ต')+tile('repeat',dose.reps,'ครั้ง')+tile('clock',durationText(dose.restSeconds),'พัก')
+    : tile('clock',durationText(adjustedSeconds(s)),'ฝึก');
+  return `<div class="chip-row"><span class="chip chip-accent">${m.level}</span>${chip('dumbbell',m.equipment.join(' · ') || 'น้ำหนักตัว')}</div>
     ${m.combo ? comboGuide(m) : lessonMedia(m)}
-    <p class="notice">${prescription}</p>
+    ${typeof formCheckButton === 'function' ? formCheckButton(m, 'fc-lesson') : ''}
+    <div class="dose-tiles">${prescription}</div>
     ${s.interval?`<p>วิ่งเบา ${durationText(s.interval.run)} → เดิน ${durationText(s.interval.walk)} · ${intervalRounds(s)} รอบ</p>`:''}
     <div class="guide-tabs" role="tablist" aria-label="รายละเอียดท่า">${['วิธีทำ','ผิด-ถูก','ท่าง่ายกว่า'].map((label,i)=>`<button type="button" role="tab" id="guide-tab-${i}" data-guide-tab="${i}" aria-controls="guide-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${label}</button>`).join('')}</div>
     <section role="tabpanel" id="guide-panel-0" aria-labelledby="guide-tab-0"><ol class="method">${m.instructions.map(line=>'<li>'+line+'</li>').join('')}</ol>
@@ -224,13 +348,14 @@ function showComboDemo(button) {
 
 function lessonMedia(move) {
   if (move.frames.every(frame => frame.src)) {
-    return posePair(move) + '<p class="caption">ภาพสาธิต · Free Exercise DB</p>';
+    return posePair(move) + '';
   }
   const video = demonstrationVideos[move.id];
   if (!video) return posePair(move);
   const cover = {football:'pitch',basketball:'basket-court',ball:'pitch', dribble:'basket-court', paddle:'padel-court', grip:'padel-court', ready:'padel-court', fore:'padel-court', backhand:'padel-court', serve:'padel-court', volley:'padel-court'}[move.sport || move.id];
   const watch = 'https://www.youtube.com/watch?v=' + video.id + (video.start ? '&amp;t='+video.start+'s' : '');
-  return `<section class="class-media" aria-label="วิดีโอ ${esc(move.name)}"><div class="clip-stage">
+  if (move.video) return moveClip(move) + `<p class="clip-alt"><a href="${watch}" target="_blank" rel="noopener">${icon('play')} ดูคลิปสอนบน YouTube ↗</a></p>`;
+  return moveClip(move) + `<section class="class-media" aria-label="วิดีโอ ${esc(move.name)}"><div class="clip-stage">
     ${cover ? '<img alt="" class="court-cover" src="assets/'+cover+'.svg">' : ''}
     <div><small>${esc(video.author)}</small><h2>${esc(move.name)}</h2>
     <button class="button button-accent" type="button" data-clip="${video.id}" data-start="${video.start || 0}" ${video.end ? 'data-end="'+video.end+'"' : ''}>${icon('play')} เล่นวิดีโอ</button></div>
@@ -252,7 +377,7 @@ function stopTimers() {
   stopMotion();
   const s=training?.steps[training.index];
   if(tickId && s && state.page==='lesson') s.left=Math.max(0,Math.ceil((clockEnd-Date.now())/1000));
-  clearInterval(tickId); clearInterval(beatId); tickId=beatId=null;
+  clearInterval(tickId); clearInterval(beatId); clearInterval(sessionTick); tickId=beatId=sessionTick=null;
 }
 function startClock(seconds, onEnd) {
   clockEnd=Date.now()+seconds*1000;
@@ -263,7 +388,7 @@ function startClock(seconds, onEnd) {
     const cue=document.querySelector('#running-interval');
     if (cue) {
       const label=intervalCue(training.steps[training.index],left);
-      if (cue.textContent!==label) cue.textContent=label;
+      if (cue.textContent!==label) { cue.textContent=label; if (typeof coachSay==='function') coachSay(cueSpeech(label)); }
     }
     if(!left){ clearInterval(tickId); tickId=null; onEnd(); }
   },200);
@@ -278,30 +403,31 @@ function lastSets(name) {
 }
 function setTable(s) {
   const last=lastSets(s.move.name);
-  return `<table class="set-table"><caption>บันทึกรายเซ็ต</caption><thead><tr><th>เซ็ต</th><th>ครั้งก่อน<br>กก. × ครั้ง</th><th>กก.</th><th>จำนวนครั้ง</th></tr></thead><tbody>${s.sets.map((row,i)=>`<tr class="${i===training.set?'current':''}"><th>${i+1}</th><td>${last[i]?Number(last[i].kg)+' × '+Number(last[i].rep):'—'}</td>${['kg','rep'].map(k=>`<td><input aria-label="${k==='kg'?'น้ำหนัก':'จำนวนครั้ง'} เซ็ต ${i+1}" type="number" inputmode="decimal" min="${k==='kg'?0:1}" step="${k==='kg'?0.5:1}" data-set="${i}" data-key="${k}" value="${row[k]}" placeholder="—"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `${s.hint?`<p class="load-hint">${icon('bolt')}<span>${esc(s.hint)}</span></p>`:''}<table class="set-table"><caption>บันทึกรายเซ็ต</caption><thead><tr><th>เซ็ต</th><th>ครั้งก่อน<br>กก. × ครั้ง</th><th>กก.</th><th>จำนวนครั้ง</th></tr></thead><tbody>${s.sets.map((row,i)=>`<tr class="${i===training.set?'current':''}${row.done?' done':''}"><th>${row.done?icon('check'):i+1}</th><td>${last[i]?Number(last[i].kg)+' × '+Number(last[i].rep):'—'}</td>${['kg','rep'].map(k=>`<td><input aria-label="${k==='kg'?'น้ำหนัก':'จำนวนครั้ง'} เซ็ต ${i+1}" type="number" inputmode="decimal" min="${k==='kg'?0:1}" step="${k==='kg'?0.5:1}" data-set="${i}" data-key="${k}" value="${row[k]}" placeholder="—"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function lesson() {
   const s=training.steps[training.index], m=s.move;
-  return screen(m.name,`<section class="panel lesson-content"><p class="eyebrow">${s.move.beatCues?(s.move.beatCues.length===8 && s.move.id.endsWith("Eight")?"ชุด 8 จังหวะ":"ท่าพื้นฐาน"):phases[s.phase]} · ท่า ${training.index+1}/${training.steps.length} · แผนรอบนี้ ${durationText(trainingSeconds())}</p>${moveGuide(s)}
+  return screen(m.name,`${prFlash()}<section class="panel lesson-content"><div class="lesson-progress"><span class="eyebrow">${s.move.beatCues?(s.move.beatCues.length===8 && s.move.id.endsWith("Eight")?"ชุด 8 จังหวะ":"ท่าพื้นฐาน"):phases[s.phase]}</span><b>${training.index+1}/${training.steps.length}</b><span class="bar" aria-hidden="true"><i style="width:${Math.round((training.index+1)/training.steps.length*100)}%"></i></span></div>${moveGuide(s)}
     ${s.sets.length?setTable(s):''}
     ${s.move.beatCues?beatPanel(s.move):''}
     ${state.mode==='dance' && !s.video && s.phase!==2?act('ข้ามไปคลาสเต็ม','jump-class','link'):''}
-    <p id="problem" role="alert"></p><div class="controls lesson-secondary">${act('ก่อนหน้า','prev','soft')}${act('หยุดพัก','pause','soft')}${act('ข้ามท่านี้','skip','soft')}</div></section>
+    <p id="problem" role="alert"></p><div class="controls lesson-secondary">${[['prev','prev','ก่อนหน้า'],['pause','pause','พัก'],['skip','skip','ข้าม']].map(([key,symbol,label])=>`<button type="button" class="button button-soft icon-button" data-act="${key}">${icon(symbol)}<span>${label}</span></button>`).join('')}</div></section>
     <div class="panel lesson-dock">
-      ${m.reviewOnly || s.sets.length?'':`<div class="timer"><b id="clock">${clockText(s.left)}</b>${act(s.clockStarted && s.left?'จับเวลาต่อ':'เริ่มจับเวลา','clock','soft')}</div>${s.interval?`<p id="running-interval" role="status">${intervalCue(s,s.left)}</p>`:''}`}
+      ${m.reviewOnly || s.sets.length?'':`<div class="timer"><b id="clock">${clockText(s.left)}</b>${act(s.clockStarted && s.left?'จับเวลาต่อ':'เริ่มจับเวลา','clock','soft')}</div>${s.interval?`<p id="running-interval" role="status">${intervalCue(s,s.left)}</p>${typeof voiceToggle==='function'?voiceToggle():''}`:''}`}
       ${act(s.sets.length?'จบเซ็ต '+(training.set+1)+' จาก '+s.sets.length:s.video&&state.mode==='dance'?'จบคลาส · ไปยืดหลังฝึก':s.move===moves.run?'จบวิ่ง · เดินผ่อน':'ถัดไป','next')}
     </div>${act('ออกจากการฝึก','leave','link')}`);
 }
 function rest() {
-  return screen('พักระหว่างฝึก',`<section class="panel centered"><p>${training.restBetweenSets?'พักก่อนเริ่มเซ็ต '+(training.set+1):'พักแล้วกลับไปฝึกท่าเดิม'}</p><strong class="big-clock" id="clock">${clockText(training.restSeconds)}</strong>${act('ฝึกต่อ','resume')}</section>`);
+  return screen('พักระหว่างฝึก',`${prFlash()}<section class="panel centered rest-panel"><p>${training.restBetweenSets?'พักก่อนเริ่มเซ็ต '+(training.set+1):'พักแล้วกลับไปฝึกท่าเดิม'}</p><strong class="big-clock" id="clock">${clockText(training.restSeconds)}</strong>
+    <div class="rest-adjust">${act('−15 วิ','rest-less','soft')}${act('+15 วิ','rest-more','soft')}</div>${nextSetText()}${act(training.restBetweenSets?'ข้ามพัก · เริ่มเซ็ตถัดไป':'ฝึกต่อ','resume')}</section>`);
 }
 function exitConfirm() {
-  return screen('ออกจากการฝึกครั้งนี้?',`<section class="panel"><p>เลือกว่าจะเก็บผลที่ทำไปแล้วหรือกลับไปฝึกต่อ</p><div class="stack">${act('ฝึกต่อ','resume')}${act('บันทึกแล้วออก','partial','soft')}${act('ออกโดยไม่บันทึก','discard','link')}</div></section>`);
+  return screen('ออกจากการฝึกครั้งนี้?',`<section class="panel"><div class="stack">${act('ฝึกต่อ','resume')}${act('บันทึกแล้วออก','partial','soft')}${act('ออกโดยไม่บันทึก','discard','link')}</div></section>`);
 }
 function feedback() {
-  return screen('ก่อนบันทึกผล',`<form class="panel stack" id="feedback"><p>${training.partial?'บันทึกเฉพาะส่วนที่ทำแล้ว':'ตรวจข้อมูลการฝึกครั้งนี้'}</p>
+  return screen('ก่อนบันทึกผล',`<form class="panel stack" id="feedback"><p>${training.partial?'บันทึกเฉพาะส่วนที่ทำแล้ว':'ฝึกครบแล้ว'}</p>
     <p class="caption">เวลาตามแผน ${durationText(trainingSeconds())}</p>
-    ${selectField('ความเหนื่อย','fatigue',['เบา','ปานกลาง','หนัก'],draftFeedback.fatigue)}
+    <fieldset class="form-group"><legend>เหนื่อยแค่ไหน</legend>${tiles('fatigue',[['เบา','เบา','faceEasy'],['ปานกลาง','พอดี','faceOk'],['หนัก','หนัก','faceHard']],draftFeedback.fatigue||'ปานกลาง')}</fieldset>
     ${selectField('จุดที่ปวด','pain',['ไม่มี','ไหล่','หลัง','เข่า','ข้อเท้า','อื่น ๆ'],draftFeedback.pain)}
     <label class="field">เวลาที่ฝึก (นาที)<input type="number" name="minutes" min="0" max="600" required value="${draftFeedback.minutes}"></label>
     <p id="problem" role="alert"></p><button class="button button-accent">บันทึกผล</button></form>`);

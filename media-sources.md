@@ -123,3 +123,32 @@
 | ปล่อยเชือกทันทีเมื่อล้ม (Release the Tow Rope After a Fall) | รอสื่อ · ค้น “water ski fall safety release tow rope unweighted dry land instructor demonstration” | — | — | รอโค้ชตรวจ |
 
 อ้างอิงความปลอดภัยสกีน้ำจาก [CDC · Water Skiing](https://archive.cdc.gov/www_cdc_gov/healthyschools/bam/cards/skiing.html) และ [Waterski and Wakeboard Australia · Coaching Manual](https://www.awwf.com.au/wp-content/uploads/2024/05/WAWA-LearntoWaterSki-Manual.pdf)
+
+## วิดีโอสาธิตแบบวนซ้ำ (assets/videos)
+
+ท่าที่มีฟิลด์ `video` ใน `moves.js` จะแสดงวิดีโอเหนือภาพคู่ ถ้าไม่พบไฟล์ วิดีโอจะถูกซ่อน คัดลอกไฟล์ด้วย `copy-videos.ps1` แหล่งที่มา: Free Exercise Pack (ชุดที่ดาวน์โหลดมา ยังไม่ทราบเจ้าของและเงื่อนไขสิทธิ์) สถานะ: รอตรวจสิทธิ์ก่อนเผยแพร่
+
+| ท่าในแอป | ไฟล์ต้นทางในชุด | ไฟล์ในแอป |
+|---|---|---|
+| สควอต | Bodyweight/Legs/Air Squat | Air_Squat.mp4 |
+| ดึงดัมเบล | Dumbbell/Back/Dumbbell Bent Over Row | Dumbbell_Bent_Over_Row.mp4 |
+| วิดพื้น | Bodyweight/Chest/Regular Push Up | Regular_Push_Up.mp4 |
+| นอนดันดัมเบลบนม้านั่ง | Dumbbell/Chest/Dumbbell Bench Press | Dumbbell_Bench_Press.mp4 |
+| ดึงบาร์ลงหน้าอก | Cable Machine/Back/Cable Pulldown | Cable_Pulldown.mp4 |
+| นั่งดันดัมเบลเหนือศีรษะ | Dumbbell/Shoulders/Dumbbell Seated Shoulders Press | Dumbbell_Seated_Shoulders_Press.mp4 |
+| งอศอกยกดัมเบล | Dumbbell/Bicep/Alternating Bicep Curl | Alternating_Bicep_Curl.mp4 |
+| เหยียดศอกเหนือศีรษะ | Dumbbell/Tricep/Dumbbell Standing Tricep Extension | Dumbbell_Standing_Tricep_Extension.mp4 |
+| กางแขนยกดัมเบลด้านข้าง (ท่าใกล้เคียง) | Dumbbell/Shoulders/Dumbbell Leaning Lateral Raise | Dumbbell_Leaning_Lateral_Raise.mp4 |
+| สควอตถือดัมเบลหน้าอก (ท่าใกล้เคียง) | Dumbbell/Legs/Dumbbell Squat | Dumbbell_Squat.mp4 |
+| ลันจ์ (ท่าใกล้เคียง) | Bodyweight/Legs/Split Squat | Split_Squat.mp4 |
+| ยกสะโพก (ท่าใกล้เคียง) | Resistance Band/Legs/Band Glute Bridge | Band_Glute_Bridge.mp4 |
+| ยืดต้นขาด้านหน้า (ท่าใกล้เคียง) | Stretching/Lower Body/Standing Quadricep Stretch | Standing_Quadricep_Stretch.mp4 |
+| ยืดต้นขาด้านหลัง (ท่าใกล้เคียง) | Stretching/Lower Body/Kneeling Hamstring Stretch | Kneeling_Hamstring_Stretch.mp4 |
+| ยืดสะโพกท่าเลขสี่ (ท่าใกล้เคียง) | Stretching/Lower Body/Lying Glute Stretch | Lying_Glute_Stretch.mp4 |
+| ยืดน่อง (ท่าใกล้เคียง) | Stretching/Lower Body/Lunging Calf Stretch | Lunging_Calf_Stretch.mp4 |
+| ยืดหลังส่วนบน (ท่าใกล้เคียง) | Stretching/Upper Body/Child_s Pose Back Stretch | Child_Pose_Back_Stretch.mp4 |
+| พับสะโพกถือดัมเบล | Dumbbell/Legs/Dumbbell Romanian Deadlift | Dumbbell_Romanian_Deadlift.mp4 |
+| ยืนเขย่งส้นเท้า | Bodyweight/Legs/Calf Raise | Calf_Raise.mp4 |
+| เดดบัก | Bodyweight/ABS/Dead Bug | Dead_Bug.mp4 |
+| ยืดหน้าอกกับผนัง | Stretching/Upper Body/Doorway Chest Stretch | Doorway_Chest_Stretch.mp4 |
+| ยืดหัวไหล่ข้ามลำตัว | Stretching/Upper Body/Rear Deltoid Stretch | Rear_Deltoid_Stretch.mp4 |

@@ -19,6 +19,7 @@ const moves = {
   },
   cool: {
     id: "cool",
+    video: "assets/videos/Lunging_Calf_Stretch.mp4",
     name: "ยืดน่องกับผนัง",
     english: "Wall Calf Stretch",
     level: "เริ่มต้น",
@@ -49,6 +50,7 @@ const moves = {
   },
   shoulder: {
     id: "shoulder",
+    video: "assets/videos/Rear_Deltoid_Stretch.mp4",
     name: "ยืดหัวไหล่ข้ามลำตัว",
     english: "Cross-Body Shoulder Stretch",
     level: "เริ่มต้น",
@@ -64,6 +66,7 @@ const moves = {
   },
   squat: {
     id: "squat",
+    video: "assets/videos/Air_Squat.mp4",
     name: "สควอต",
     english: "Bodyweight Squat",
     level: "เริ่มต้น",
@@ -79,6 +82,7 @@ const moves = {
   },
   row: {
     id: "row",
+    video: "assets/videos/Dumbbell_Bent_Over_Row.mp4",
     name: "ดึงดัมเบล",
     english: "Bent-Over Dumbbell Row",
     level: "พื้นฐาน · ต้องฝึกการประสานงาน",
@@ -94,6 +98,7 @@ const moves = {
   },
   bridge: {
     id: "bridge",
+    video: "assets/videos/Band_Glute_Bridge.mp4",
     name: "ยกสะโพก",
     english: "Glute Bridge",
     level: "เริ่มต้น",
@@ -318,6 +323,7 @@ const moves = {
   },
   push: {
     id: "push",
+    video: "assets/videos/Regular_Push_Up.mp4",
     name: "วิดพื้น",
     english: "Push-up",
     level: "ปานกลาง",
@@ -333,6 +339,7 @@ const moves = {
   },
   bench: {
     id: "bench",
+    video: "assets/videos/Dumbbell_Bench_Press.mp4",
     name: "นอนดันดัมเบลบนม้านั่ง",
     english: "Dumbbell Bench Press",
     level: "ปานกลาง",
@@ -348,6 +355,7 @@ const moves = {
   },
   pulldown: {
     id: "pulldown",
+    video: "assets/videos/Cable_Pulldown.mp4",
     name: "ดึงบาร์ลงหน้าอก",
     english: "Lat Pulldown",
     level: "เริ่มต้น",
@@ -363,6 +371,7 @@ const moves = {
   },
   press: {
     id: "press",
+    video: "assets/videos/Dumbbell_Seated_Shoulders_Press.mp4",
     name: "นั่งดันดัมเบลเหนือศีรษะ",
     english: "Seated Dumbbell Shoulder Press",
     level: "ปานกลาง",
@@ -378,6 +387,7 @@ const moves = {
   },
   raise: {
     id: "raise",
+    video: "assets/videos/Dumbbell_Leaning_Lateral_Raise.mp4",
     name: "กางแขนยกดัมเบลด้านข้าง",
     english: "Lateral Raise",
     level: "เริ่มต้น",
@@ -393,6 +403,7 @@ const moves = {
   },
   curl: {
     id: "curl",
+    video: "assets/videos/Alternating_Bicep_Curl.mp4",
     name: "งอศอกยกดัมเบล",
     english: "Dumbbell Biceps Curl",
     level: "เริ่มต้น",
@@ -408,6 +419,7 @@ const moves = {
   },
   extension: {
     id: "extension",
+    video: "assets/videos/Dumbbell_Standing_Tricep_Extension.mp4",
     name: "เหยียดศอกเหนือศีรษะ",
     english: "Overhead Dumbbell Triceps Extension",
     level: "ปานกลาง",
@@ -423,6 +435,7 @@ const moves = {
   },
   goblet: {
     id: "goblet",
+    video: "assets/videos/Dumbbell_Squat.mp4",
     name: "สควอตถือดัมเบลหน้าอก",
     english: "Goblet Squat",
     level: "ปานกลาง",
@@ -438,6 +451,7 @@ const moves = {
   },
   lunge: {
     id: "lunge",
+    video: "assets/videos/Split_Squat.mp4",
     name: "ก้าวย่อสลับขา",
     english: "Forward Lunge",
     level: "เริ่มต้น",
@@ -453,6 +467,7 @@ const moves = {
   },
   rdl: {
     id: "rdl",
+    video: "assets/videos/Dumbbell_Romanian_Deadlift.mp4",
     name: "พับสะโพกถือดัมเบล",
     english: "Dumbbell Romanian Deadlift",
     level: "ปานกลาง",
@@ -483,6 +498,7 @@ const moves = {
   },
   calf: {
     id: "calf",
+    video: "assets/videos/Calf_Raise.mp4",
     name: "ยืนเขย่งส้นเท้า",
     english: "Standing Calf Raise",
     level: "เริ่มต้น",
@@ -513,6 +529,7 @@ const moves = {
   },
   deadbug: {
     id: "deadbug",
+    video: "assets/videos/Dead_Bug.mp4",
     name: "เดดบักสลับแขนขา",
     english: "Dead Bug",
     level: "เริ่มต้น",
@@ -543,6 +560,7 @@ const moves = {
   },
   chestStretch: {
     id: "chestStretch",
+    video: "assets/videos/Doorway_Chest_Stretch.mp4",
     name: "ยืดหน้าอกกับผนัง",
     english: "Wall Chest Stretch",
     level: "เริ่มต้น",
@@ -558,6 +576,7 @@ const moves = {
   },
   backStretch: {
     id: "backStretch",
+    video: "assets/videos/Child_Pose_Back_Stretch.mp4",
     name: "ยืดหลังส่วนบน",
     english: "Upper Back Stretch",
     level: "เริ่มต้น",
@@ -573,6 +592,7 @@ const moves = {
   },
   quadStretch: {
     id: "quadStretch",
+    video: "assets/videos/Standing_Quadricep_Stretch.mp4",
     name: "ยืดต้นขาหน้าท่านอนตะแคง",
     english: "Side-Lying Quadriceps Stretch",
     level: "เริ่มต้น",
@@ -588,6 +608,7 @@ const moves = {
   },
   hamStretch: {
     id: "hamStretch",
+    video: "assets/videos/Kneeling_Hamstring_Stretch.mp4",
     name: "ยืดต้นขาหลังท่านั่ง",
     english: "Seated Hamstring Stretch",
     level: "เริ่มต้น",
@@ -603,6 +624,7 @@ const moves = {
   },
   hipStretch: {
     id: "hipStretch",
+    video: "assets/videos/Lying_Glute_Stretch.mp4",
     name: "ยืดสะโพกท่าเลขสี่",
     english: "Supine Figure-Four Stretch",
     level: "เริ่มต้น",

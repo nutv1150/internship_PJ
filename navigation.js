@@ -1,7 +1,7 @@
 'use strict';
 
-const pages = { welcome, auth, survey: questionnaire, home, programs: programsPage, setup, preview, courtIntroduction, courtKit, courtRating, courtReady, library:strengthLibrary, inspect: inspectMove, lesson, rest, exit: exitConfirm,
-  feedback, summary, history: historyPage, detail: details, profile, edit: editProfile, notifications, membership, food:foodPage, foodEntry, foodNew, foodGoals, foodRemove,
+const pages = { ...flowPages, welcome, auth, survey: questionnaire, home, programs: programsPage, setup, preview, courtIntroduction, courtKit, courtRating, courtReady, library:strengthLibrary, records:strengthRecords, session:sessionPage, vlib:videoLibrary, vmove:videoMove, inspect: inspectMove, lesson, rest, exit: exitConfirm,
+  feedback, summary, history: historyPage, detail: details, profile, settings: appSettings, edit: editProfile, notifications, membership, food:foodPage, foodEntry, foodNew, foodGoals, foodSetup, foodRemove,
   loading: () => screen('กำลังโหลด', '<section class="panel centered" role="status"><progress></progress><p>กำลังเปิดข้อมูลตัวอย่าง…</p></section>'),
   declined: () => screen('ชำระเงินไม่สำเร็จ', '<section class="panel stack"><p>การสมัครสมาชิกตัวอย่างครั้งนี้ยังไม่สำเร็จ</p>'+act('เลือกแพ็กเกจอีกครั้ง','member')+act('จบการใช้งานครั้งนี้','finish','soft')+'</section>') };
 const tabs = ['home','programs','food','history','profile'];
@@ -23,18 +23,20 @@ function show(page, push=true){
   const onboarding=['welcome','auth','survey'].includes(page) && !editing;
   document.body.classList.toggle('onboarding',onboarding);
   document.querySelector('.brand').disabled=onboarding;
-  const active=tabs.includes(page)?page:page.startsWith('food')?'food':page==='detail'?'history':['membership','edit','notifications'].includes(page)?'profile':'programs';
+  const active=tabs.includes(page)?page:page.startsWith('food')?'food':page==='detail'?'history':['membership','edit','notifications','settings'].includes(page)?'profile':'programs';
   document.querySelectorAll('.main-nav button').forEach(b=>{
     if(b.dataset.nav===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
   document.querySelector('#trial-cta').textContent=membershipStatus()==='ยังไม่เริ่มทดลอง'?'ทดลองใช้ฟรี':'สมาชิก';
   main.innerHTML=pages[page]();
   if (page==='foodEntry') updateFoodPreview();
+  if (page==='intakeStrength') { const f=main.querySelector('#flow-strength'); if (f) focusLimit(f); }
   updateOffline();
   document.title='DabbleDuck — '+main.querySelector('h1').textContent;
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
-  if(page==='rest') startClock(training.restSeconds,()=>show('lesson',false));
+  if(page==='rest') startClock(training.restSeconds,restEnded);
+  if(page==='session') startSessionTick();
 }
 function root(page){trail=[]; show(page,false);}
 function problem(message){
@@ -68,7 +70,7 @@ function choose(mode){
   if(!Object.hasOwn(plans,state.membership.plan) && (!state.membership.trialEnd || trialExpired())){
     pendingMode=mode;show('membership');return;
   }
-  show('setup');
+  enterMode(mode);
 }
 function updateMembership(changes){
   const old={...state.membership};
@@ -77,10 +79,11 @@ function updateMembership(changes){
   return true;
 }
 function afterAccess(){
-  if(pendingMode){pendingMode=null;show('setup',false);} else show('membership',false);
+  if(pendingMode){const m=pendingMode;pendingMode=null;enterMode(m,true);} else show('membership',false);
 }
 function showFeedback(partial){
   training.partial=partial;
+  if(training.flowSport && !training.rated){show('sportRate',false);return;}
   if(draftFeedback.minutes==='') draftFeedback.minutes=String(Math.max(1,Math.ceil((Date.now()-training.startedAt)/60000)));
   show('feedback',false);
 }
@@ -91,6 +94,7 @@ function advance(skip, assessed=false){
     const inputs=Array.from(main.querySelectorAll('[data-set="'+training.set+'"]'));
     const invalid=inputs.find(input=>input.value===''||!input.validity.valid);
     if(invalid){problem('กรอกน้ำหนักและจำนวนครั้งของเซ็ต '+(training.set+1)+' ให้ครบ');invalid.focus();return;}
+    s.sets[training.set].done=true;checkRecord(s,training.set);
     if(training.set<s.sets.length-1){
       training.set++;training.restBetweenSets=true;training.restSeconds=s.move.dose.restSeconds;
       show(training.restSeconds?'rest':'lesson',false);return;
@@ -102,12 +106,12 @@ function advance(skip, assessed=false){
   training.index++;training.set=0;show('lesson',false);
 }
 function workoutRecord(){
-  const exercises=training.steps.map(s=>({name:s.move.name,done:s.done,sets:s.sets.filter(r=>r.kg!=='' && r.rep!=='' && +r.kg>=0 && Number.isInteger(+r.rep) && +r.rep>0).map(r=>({kg:+r.kg,rep:+r.rep}))})).filter(s=>s.done||s.sets.length);
+  const exercises=training.steps.map(s=>({name:s.move.name,done:s.done,sets:s.sets.filter(r=>r.done && r.type!=='warm' && r.kg!=='' && r.rep!=='' && +r.kg>=0 && Number.isInteger(+r.rep) && +r.rep>0).map(r=>({kg:+r.kg,rep:+r.rep,...(r.rir!==''&&r.rir!==undefined&&Number.isFinite(+r.rir)?{rir:+r.rir}:{})}))})).filter(s=>s.done||s.sets.length);
   const sets=exercises.flatMap(s=>s.sets);
   const last=sets.at(-1);
   return {mode:state.mode,option:state.option,day:state.day,date:Date.now(),...(state.mode==='strength'?{strengthLevel:state.strengthLevel}:{}),plannedSeconds:trainingSeconds(),minutes:+draftFeedback.minutes,
     weight:last?.kg||0,reps:last?.rep||0,volume:sets.reduce((v,r)=>v+r.kg*r.rep,0),exercises,planLength:state.length,
-    cycle:training.cycle,partial:training.partial,fatigue:draftFeedback.fatigue,pain:draftFeedback.pain};
+    cycle:training.cycle,partial:training.partial,prs:training.prs||[],fatigue:draftFeedback.fatigue,pain:draftFeedback.pain,...(training.flowResult||{})};
 }
 async function saveWorkout(form){
   if(busy)return;
@@ -156,6 +160,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b||b.disabled||busy)return;
   const d=b.dataset;
+  if('vlibHome' in d){show('vlib');return;}
+  if('vlibEq' in d){vlibEq=d.vlibEq;show('vlib',false);return;}
+  if('vlibGrp' in d){vlibGrp=d.vlibGrp;show('vlib',false);return;}
+  if('vlibMove' in d){vlibCurrent=d.vlibMove;show('vmove');return;}
   if('libraryMove' in d){libraryStep=strengthStep(d.libraryMove,Number(d.phase),state.strengthLevel);show('inspect');return;}
   if('guide' in d){libraryStep=null;inspectedStep=Number(d.guide);show('inspect');return;}
   if('guideTab' in d){selectGuideTab(b);return;}
@@ -167,6 +175,9 @@ document.addEventListener('click',e=>{
   if ('comboDemo' in d) { showComboDemo(b); return; }
   if(d.clip){embedClip(b);return;}
   if('back' in d){back();return;}
+  if(d.hero){quickStart(d.hero);return;}
+  if(d.filter){filter=d.filter;show('history',false);return;}
+  if(d.metric){metric=d.metric;show('history',false);return;}
   if(d.nav){navigate(d.nav);return;}
   if(d.modeChoice){choose(d.modeChoice);return;}
   if(d.day){state.day=Number(d.day);if(hasSportPath())replanPath();show('preview',false);return;}
@@ -208,7 +219,7 @@ document.addEventListener('click',e=>{
     case 'start':
       if (!training.steps.length) break;
       training.started=true;training.startedAt=Date.now();
-      training.steps.forEach(s=>s.left=adjustedSeconds(s));show('lesson',false);break;
+      training.steps.forEach(s=>s.left=adjustedSeconds(s));training.view=training.steps.some(s=>s.phase===0)?'warm':'work';show(state.mode==='strength'?'session':'lesson',false);break;
     case 'clock':toggleClock(b);break;
     case 'beat':playBeat();break;
     case 'pause':training.restBetweenSets=false;training.restSeconds=training.steps[training.index].move.dose.restSeconds || 30;show('rest',false);break;
@@ -219,11 +230,15 @@ document.addEventListener('click',e=>{
       show('lesson',false);break;
     case 'next':case 'skip':advance(d.act==='skip');break;
     case 'leave':leave();break;
+    case 'rest-less':shiftRest(-15);break;
+    case 'rest-more':shiftRest(15);break;
+    case 'records':show('records');break;
     case 'partial':showFeedback(true);break;
     case 'discard':training=null;root(exitTo);break;
     case 'list':case 'calendar':historyView=d.act;if(!selectedDate)selectedDate=localDay(new Date());show('history',false);break;
     case 'prev-month':case 'next-month':month=new Date(month.getFullYear(),month.getMonth()+(d.act==='prev-month'?-1:1),1);selectedDate=localDay(month);show('history',false);break;
-    case 'edit':case 'notifications':show(d.act);break;
+    case 'edit':case 'notifications':case 'settings':show(d.act);break;
+    case 'edit-goals':answers={...person};question=0;editing=true;show('survey');break;
     case 'examples':demoHistory();break;
     case 'logout':person.signedIn=false;savePerson();pendingMode=null;editing=false;root('welcome');break;
     case 'load-demo':show('loading');setTimeout(()=>{if(state.page==='loading')back();},1400);break;
@@ -268,7 +283,6 @@ document.addEventListener('change',e=>{
   }
   if(t.id==='actual'){training.actual[state.day]=t.checked;show('preview',false);}
   if(t.id==='speed'){training.speed=+t.value;if(beatId)scheduleBeat();}
-  if(t.id==='filter'){filter=t.value;show('history',false);}
   if(t.id==='metric'){metric=t.value;show('history',false);}
   if(t.id==='offline-demo'){simulatedOffline=t.checked;updateOffline();}
   if(t.id==='save-demo')failNext=t.checked;
@@ -277,10 +291,12 @@ document.addEventListener('invalid',()=>problem('กรุณากรอกข�
 document.addEventListener('submit',e=>{
   e.preventDefault();if(busy)return;
   const form=e.target,fields=new FormData(form);
+  if (form.id==='food-setup') { submitFoodSetup(fields);return; }
   if (['food-entry','food-new','food-goals'].includes(form.id)) { submitFood(form,fields);return; }
   switch(form.id){
     case 'auth':
       person.name=fields.get('nickname').trim();
+      if(fields.get('email'))person.email=fields.get('email').trim();
       if(!person.name){problem('กรุณากรอกชื่อที่แสดง');return;}
       if(authMode==='signin' && person.onboarded){person.signedIn=true;savePerson();root('home');break;}
       answers=authMode==='signup'?{}:{...person};question=0;show('survey');break;
@@ -289,6 +305,7 @@ document.addEventListener('submit',e=>{
       answers[survey[question][0]]=fields.getAll('answer');
       if(question<survey.length-1){question++;show('survey',false);break;}
       Object.assign(person,answers,{signedIn:true,onboarded:true});savePerson();
+      if(!editing && !person.body){flowAfterBody='@home';root('body');break;}
       root(editing?'profile':'home');editing=false;break;
     case 'edit-person':
       if(!fields.get('nickname').trim()){problem('กรุณากรอกชื่อที่แสดง');return;}

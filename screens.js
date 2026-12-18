@@ -23,10 +23,17 @@ if (Array.isArray(person.equipment)) {
 }
 let answers={}, question=0, editing=false, authMode='signup';
 let simulatedOffline=false, failNext=false;
+// ไอคอนของคำถามที่ไม่ใช่วันว่างหรือสุขภาพ (สองข้อนั้นคงเป็นช่องติ๊ก)
+const surveyIcons = {
+  goal: ['kettlebell', 'heart', 'medal'],
+  level: ['sprout', 'trendUp', 'medal'],
+  equipment: ['user', 'dumbbell', 'mat', 'ball', 'racket', 'bench', 'pulley', 'step', 'wall', 'chair'],
+};
+const surveyShort = { 'สร้างความแข็งแรง':'แข็งแรงขึ้น', 'เพิ่มความฟิต':'ฟิตขึ้น', 'เตรียมแข่งกีฬา':'แข่งกีฬา', 'ฝึกเป็นครั้งคราว':'บางครั้ง', 'ฝึกสม่ำเสมอ':'สม่ำเสมอ', 'แท่นสเต็ปมั่นคง':'แท่นสเต็ป', 'ราวหรือเก้าอี้มั่นคง':'ราว / เก้าอี้', 'เครื่องดึงหลัง':'เครื่องดึง' };
 function savePerson() { localStorage.setItem(profileKey,JSON.stringify(person)); }
-const trialText='ทดลองได้ 7 วัน เริ่มนับเมื่อกด “เริ่มทดลองใช้ฟรี” ในหน้าสมาชิก';
+const trialText='ทดลองฟรี 7 วัน';
 function welcome() {
-  return `<div class="page narrow"><section class="welcome-cover"><img src="assets/strength.jpg" alt="นักกีฬาฝึกเวท"><div><h1>ยินดีต้อนรับสู่ DabbleDuck</h1><p>เลือกโปรแกรม ฝึกทีละท่า และติดตามผลของคุณ</p></div></section><div class="panel stack"><p>${trialText}</p>${act('สมัครบัญชีตัวอย่าง','signup')}${act('เข้าสู่ระบบ','signin','soft')}</div></div>`;
+  return `<div class="page narrow"><section class="welcome-cover"><img src="assets/strength.jpg" alt="นักกีฬาฝึกเวท"><div><h1>ยินดีต้อนรับสู่ DabbleDuck</h1><p>ฝึกทีละท่า ดูผลทุกสัปดาห์</p></div></section><div class="panel stack">${act('สมัครบัญชีตัวอย่าง','signup')}${act('เข้าสู่ระบบ','signin','soft')}</div></div>`;
 }
 function auth() {
   const signup=authMode==='signup';
@@ -39,15 +46,51 @@ function auth() {
 function questionnaire() {
   const [key,title,values,multi]=survey[question], selected=answers[key]||[];
   return screen(title,`<form id="survey" class="panel stack"><label for="survey-progress">ขั้นที่ ${question+1} จาก ${survey.length}</label><progress id="survey-progress" max="5" value="${question+1}"></progress>
-    <fieldset class="form-group"><legend>${multi?'เลือกได้หลายข้อ':'เลือกหนึ่งข้อ'}</legend><div class="options">${values.map(v=>`<label class="option"><input type="${multi?'checkbox':'radio'}" name="answer" value="${v}" ${selected.includes(v)?'checked':''}>${v}</label>`).join('')}</div></fieldset>
+    <fieldset class="form-group"><legend>${multi?'เลือกได้หลายข้อ':'เลือกหนึ่งข้อ'}</legend>${surveyIcons[key]?tiles('answer',values.map(v=>[v,surveyShort[v]||v,surveyIcons[key][values.indexOf(v)]]),selected,multi,values.length>4?'tiles-3':''):`<div class="options">${values.map(v=>`<label class="option"><input type="${multi?'checkbox':'radio'}" name="answer" value="${v}" ${selected.includes(v)?'checked':''}>${v}</label>`).join('')}</div>`}</fieldset>
     <p id="problem" role="alert"></p><button class="button button-accent">${question===4?'บันทึกและเริ่มใช้งาน':'ถัดไป'}</button></form>`);
 }
+function trainingStats(list=state.sessions) {
+  const minutes=list.reduce((v,s)=>v+(+s.minutes||0),0);
+  const days=new Set(list.map(s=>localDay(s.date)));
+  let streak=0; const d=new Date();
+  if (!days.has(localDay(d))) d.setDate(d.getDate()-1);
+  while (days.has(localDay(d))) { streak++; d.setDate(d.getDate()-1); }
+  return {count:list.length, minutes, hours:Math.round(minutes/6)/10, kcal:Math.round(minutes*6), streak};
+}
+function menuRow(ic,label,attrs,note='') {
+  return `<li><button type="button" class="menu-row" ${attrs}><span class="menu-icon">${icon(ic)}</span><span class="menu-label">${label}${note?`<small>${note}</small>`:''}</span>${icon('chevron')}</button></li>`;
+}
 function profile() {
-  return `<div class="page narrow">${heading('โปรไฟล์')}<div class="stack"><section class="panel"><h2>${esc(person.name)}</h2><p>${esc(person.goal?.join(' · '))}</p><p class="caption">${membershipStatus()}</p></section>
-    <section class="panel stack">${act('แก้ข้อมูลส่วนตัว','edit','soft')}${act('การแจ้งเตือน','notifications','soft')}${act('จัดการสมาชิก','member','soft')}
-    <details><summary>สถานะสำหรับทดลองนำเสนอ</summary>${act('เพิ่มประวัติตัวอย่างครบ 3 โหมด','examples','soft')}<label class="check"><input id="offline-demo" type="checkbox" ${simulatedOffline?'checked':''}> จำลองออฟไลน์</label>
-    <label class="check"><input id="save-demo" type="checkbox" ${failNext?'checked':''}> จำลองบันทึกไม่สำเร็จครั้งถัดไป</label>${act('ดูสถานะกำลังโหลด','load-demo','soft')}</details>
-    ${act('ออกจากระบบ','logout','link')}</section></div></div>`;
+  const st=trainingStats(), name=person.name||'สมาชิก';
+  const active=Object.hasOwn(plans,state.membership.plan);
+  const body=person.body?`${person.body.weight} กก. · ${person.body.height} ซม.`:'';
+  return `<div class="page narrow profile-page">
+    <div class="profile-top"><h1>โปรไฟล์</h1><button type="button" class="gear-button" data-act="settings" aria-label="ตั้งค่าแอป">${icon('settings')}</button></div>
+    <section class="profile-card">
+      <span class="avatar" aria-hidden="true">${esc([...name][0]||'D')}</span>
+      <h2>${esc(name)}</h2><p class="profile-mail">${esc(person.email||'demo@example.com')}</p>
+      <button type="button" class="member-badge" data-act="member">${icon('crown')}${active?'สมาชิก':state.membership.trialEnd&&!trialExpired()?'ช่วงทดลอง':'สมัครสมาชิก'}</button>
+    </section>
+    <dl class="profile-stats">
+      <div><dt>${icon('dumbbell')}ฝึก</dt><dd>${st.count}<small>ครั้ง</small></dd></div>
+      <div><dt>${icon('clock')}เวลา</dt><dd>${st.hours}<small>ชม.</small></dd></div>
+      <div><dt>${icon('flame')}เผาผลาญ</dt><dd>~${st.kcal.toLocaleString('th-TH')}<small>kcal</small></dd></div>
+    </dl>
+    <ul class="menu-list">
+      ${menuRow('idcard','ข้อมูลส่วนตัว','data-act="edit"')}
+      ${menuRow('target','เป้าหมาย','data-act="edit-goals"',esc(person.goal?.slice(0,2).join(' · ')||''))}
+      ${menuRow('ruler','สัดส่วนร่างกาย','data-flow="edit-body"',body)}
+      ${menuRow('apple','เป้าอาหารต่อวัน','data-act="food-setup"',nutrition.goals.calories?foodNumber.format(nutrition.goals.calories)+' kcal':'')}
+      ${menuRow('bell','การแจ้งเตือน','data-act="notifications"',person.notify?esc(person.time||'18:00'):'ปิด')}
+      ${menuRow('settings','ตั้งค่าแอป','data-act="settings"')}
+    </ul>
+    ${act('ออกจากระบบ','logout','link')}
+  </div>`;
+}
+function appSettings() {
+  return screen('ตั้งค่าแอป',`<section class="panel stack"><h2>ทดลองนำเสนอ</h2>${act('เพิ่มประวัติตัวอย่างครบ 3 โหมด','examples','soft')}<label class="check"><input id="offline-demo" type="checkbox" ${simulatedOffline?'checked':''}> จำลองออฟไลน์</label>
+    <label class="check"><input id="save-demo" type="checkbox" ${failNext?'checked':''}> จำลองบันทึกไม่สำเร็จครั้งถัดไป</label>${act('ดูสถานะกำลังโหลด','load-demo','soft')}</section>
+    <section class="panel stack">${act('จัดการสมาชิก','member','soft')}${act('ออกจากระบบ','logout','link')}</section>`);
 }
 function editProfile() {
   return screen('แก้ข้อมูลส่วนตัว',`<form id="edit-person" class="panel stack"><label class="field">ชื่อที่แสดง<input name="nickname" maxlength="40" value="${esc(person.name)}" required></label>
@@ -60,10 +103,10 @@ function notifications() {
 function membership() {
   const active=Object.hasOwn(plans,state.membership.plan);
   return screen('สมาชิก',`<div class="panel stack"><span class="status-label">${membershipStatus()}</span><p>${trialText}</p>
-    ${pendingMode?`<p class="notice">ก่อนเริ่ม${programs[pendingMode].title} กรุณาเปิดสิทธิ์ทดลองหรือเลือกแพ็กเกจตัวอย่าง</p>`:''}
+    ${pendingMode?`<p class="notice">เริ่มทดลองหรือเลือกแพ็กเกจก่อนเข้า${programs[pendingMode].title}</p>`:''}
     ${!active&&!state.membership.trialEnd?act('เริ่มทดลองใช้ฟรี','trial'):''}
     ${!active&&state.membership.trialEnd&&!trialExpired()?act('จำลองหมดอายุ','expire','soft'):''}
-    <form id="member" class="stack"><fieldset class="form-group"><legend>แพ็กเกจสมาชิก</legend><div class="plans">${Object.entries(plans).map(([key,label])=>`<label class="plan"><input type="radio" name="plan" value="${key}" ${(state.membership.plan||'monthly')===key?'checked':''}><strong>${label}</strong><p>[รอกำหนด]</p><small>ฝึกได้ทั้ง 3 โหมดและดูประวัติย้อนหลัง</small></label>`).join('')}</div></fieldset><button class="button button-primary">จำลองการสมัครสมาชิกสำเร็จ</button>${act('จำลองชำระไม่สำเร็จ','payment-error','soft')}</form></div>`);
+    <form id="member" class="stack"><fieldset class="form-group"><legend>แพ็กเกจสมาชิก</legend><div class="plans">${Object.entries(plans).map(([key,label])=>`<label class="plan"><input type="radio" name="plan" value="${key}" ${(state.membership.plan||'monthly')===key?'checked':''}><strong>${label}</strong><small>ทุกโหมด · ดูประวัติย้อนหลัง</small></label>`).join('')}</div></fieldset><button class="button button-primary">จำลองการสมัครสมาชิกสำเร็จ</button>${act('จำลองชำระไม่สำเร็จ','payment-error','soft')}</form></div>`);
 }
 
 let filter='all', historyView='list', metric='count', month=new Date(), selectedDate='', detail;
@@ -71,7 +114,7 @@ const metrics={count:'จำนวนครั้ง',minutes:'เวลา (น
 function volume(s) { return s.volume ?? (s.mode==='strength'?s.weight*s.reps:0); }
 function sessionTitle(s) {return programs[s.mode].options[s.option].name;}
 function activityList(list) {
-  return list.length?`<ul class="activity-list">${list.map(s=>`<li><button class="record-button" data-detail="${state.sessions.indexOf(s)}"><span><b>${sessionTitle(s)}</b><small>${dateFormat.format(s.date)} · ${s.partial?'ออกกลางคัน':programs[s.mode].title}${s.example?' · ข้อมูลตัวอย่าง':''}</small></span><strong>${s.minutes} นาที →</strong></button></li>`).join('')}</ul>`:'';
+  return list.length?`<ul class="activity-list">${list.map(s=>`<li><button class="record-button" data-detail="${state.sessions.indexOf(s)}"><span class="mode-icon">${icon(programs[s.mode].symbol)}</span><span><b>${sessionTitle(s)}</b><small>${dateFormat.format(s.date)} · ${s.partial?'ออกกลางคัน':programs[s.mode].title}${s.example?' · ข้อมูลตัวอย่าง':''}</small></span><strong>${s.minutes} นาที</strong></button></li>`).join('')}</ul>`:'';
 }
 function localDay(date){return new Date(date).toLocaleDateString('en-CA');}
 function historyCalendar(list) {
@@ -83,22 +126,34 @@ function historyCalendar(list) {
   });
   return `<div class="schedule-header">${act('‹','prev-month','soft')}<strong>${month.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</strong>${act('›','next-month','soft')}</div><div class="day-grid">${['จ','อ','พ','พฤ','ศ','ส','อา'].map(s=>`<small>${s}</small>`).join('')}${'<span></span>'.repeat((first.getDay()+6)%7)}${days.join('')}</div>`;
 }
+const metricIcons={count:['dumbbell','ครั้ง'],minutes:['clock','นาที'],volume:['weightKg','กก. รวม']};
 function historyPage() {
   const list=state.sessions.filter(s=>filter==='all'||s.mode===filter);
+  const st=trainingStats(list);
   const start=new Date(); start.setHours(0,0,0,0); start.setDate(start.getDate()-(start.getDay()+6)%7);
+  const today=localDay(new Date());
   const days=['จ','อ','พ','พฤ','ศ','ส','อา'].map((label,index)=>{
     const d=new Date(start); d.setDate(d.getDate()+index);
     const records=list.filter(s=>localDay(s.date)===localDay(d));
-    return {label,value:records.reduce((v,s)=>v+(metric==='count'?1:metric==='minutes'?s.minutes:volume(s)),0)};
+    return {label,today:localDay(d)===today,value:records.reduce((v,s)=>v+(metric==='count'?1:metric==='minutes'?+s.minutes:volume(s)),0)};
   });
   const max=Math.max(1,...days.map(d=>d.value));
   const visible=historyView==='calendar'?list.filter(s=>localDay(s.date)===selectedDate):list;
+  const modeTabs=[['all','ทั้งหมด','grid'],...Object.entries(programs).map(([k,v])=>[k,{strength:'เวท',dance:'เต้น',sport:'กีฬา'}[k]||v.title,v.symbol])];
   return `<div class="page narrow history-page">${heading('ประวัติการฝึก')}<div class="stack">
-    <section class="panel stack"><div class="history-tools"><label class="field">โหมดฝึก<select id="filter">${[['all','ทุกโหมด'],...Object.entries(programs).map(([k,v])=>[k,v.title])].map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select></label><div class="controls history-view">${act('รายการ','list',historyView==='list'?'primary':'soft')}${act('ปฏิทิน','calendar',historyView==='calendar'?'primary':'soft')}</div></div>
-      ${historyView==='calendar'?historyCalendar(list):''}${activityList(visible)||'<p class="caption">ยังไม่มีประวัติการฝึกในรายการนี้</p>'}
+    <dl class="profile-stats">
+      <div><dt>${icon('dumbbell')}ครั้ง</dt><dd>${st.count}</dd></div>
+      <div><dt>${icon('clock')}นาที</dt><dd>${st.minutes.toLocaleString('th-TH')}</dd></div>
+      <div><dt>${icon('flame')}ติดต่อกัน</dt><dd>${st.streak}<small>วัน</small></dd></div>
+    </dl>
+    <div class="icon-tabs" role="group" aria-label="โหมดฝึก">${modeTabs.map(([k,label,ic])=>`<button type="button" data-filter="${k}" aria-pressed="${filter===k}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>
+    <section class="panel stack"><div class="section-heading"><h2>สัปดาห์นี้</h2></div>
+      <div class="seg" role="group" aria-label="ข้อมูลในกราฟ">${Object.entries(metricIcons).map(([k,[ic,label]])=>`<button type="button" data-metric="${k}" aria-pressed="${metric===k}" title="${metrics[k]}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>
+      <ol class="hbars" aria-label="${metrics[metric]} รายวัน">${days.map(d=>`<li class="${d.today?'today':''}${d.value?'':' zero'}"><b>${d.value?d.value.toLocaleString('th-TH'):''}</b><span class="hbar" style="--h:${d.value/max}"></span><small>${d.label}</small></li>`).join('')}</ol>
+      ${days.some(d=>d.value>0)?'':'<p class="caption">ยังไม่มีข้อมูลสัปดาห์นี้</p>'}
     </section>
-    <section class="panel stack"><h2>พัฒนาการสัปดาห์นี้</h2><label class="field">ข้อมูลในกราฟ<select id="metric">${Object.entries(metrics).map(([k,v])=>`<option value="${k}" ${k===metric?'selected':''}>${v}</option>`).join('')}</select></label>
-      ${days.some(d=>d.value>0)?`<ol class="week-bars">${days.map(d=>`<li><b>${d.value}</b><span class="day-track"><span class="day-fill has-value" style="height:${100*d.value/max}%"></span></span>${d.label}</li>`).join('')}</ol>`:'<p class="caption chart-empty">ยังไม่มีข้อมูลสำหรับกราฟสัปดาห์นี้</p>'}
+    <section class="panel stack"><div class="section-heading"><h2>รายการ</h2><div class="controls history-view">${act('รายการ','list',historyView==='list'?'soft':'link')}${act('ปฏิทิน','calendar',historyView==='calendar'?'soft':'link')}</div></div>
+      ${historyView==='calendar'?historyCalendar(list):''}${activityList(visible)||'<p class="caption">ยังไม่มีประวัติ</p>'}
     </section></div></div>`;
 }
 function details() {
@@ -127,7 +182,7 @@ function runningIntroduction() {
   return screen('รู้จักการวิ่ง 5 กม.',`<section class="panel stack"><p class="eyebrow">เส้นทางมือใหม่ · A</p>
     <h2>เริ่มด้วยระยะและจังหวะที่ทำไหว</h2><p>การวิ่ง 5 กม. คือการเคลื่อนที่ให้ครบ 5 กิโลเมตร เริ่มจากเดินสลับวิ่งได้ ถ้าลงงานวิ่งให้ดูเวลาและกติกาของผู้จัดก่อน</p>
     <dl class="tips"><dt>เพซ</dt><dd>เวลาที่ใช้ต่อหนึ่งกิโลเมตร เช่น 8:00 นาที/กม.</dd><dt>วิ่งเบา</dt><dd>ความเร็วที่ยังพูดเป็นประโยคสั้น ๆ ได้</dd><dt>เดินสลับวิ่ง</dt><dd>แบ่งเป็นช่วงวิ่งเบาและช่วงเดินเพื่อผ่อนแรง</dd></dl>
-    <p class="notice">แผน 7, 15 หรือ 30 วันใช้ฝึกพื้นฐานและสร้างความสม่ำเสมอ ใช้เวลาต่อได้ตามความพร้อมของตัวเอง</p>${act('ต่อไป · ตรวจอุปกรณ์','court-kit')}</section>`);
+    <p class="notice">ฝึกต่อได้ตามความพร้อม</p>${act('ต่อไป · ตรวจอุปกรณ์','court-kit')}</section>`);
 }
 function activeSportPath() { return programs[state.mode]?.options[state.option]?.path; }
 function isRunning() { return activeSportPath()==='running'; }
@@ -160,11 +215,11 @@ function courtIntroduction(){
 }
 function courtKit(){
   const checks=sportProgress().checks, items=sportPathChecks();
-  return screen('เตรียมอุปกรณ์และพื้นที่',`<section class="panel stack"><p class="eyebrow">เส้นทางมือใหม่ · B</p><p>${sportGuides[activeSportPath()]?.note || (isRunning()?'เช็กรองเท้า เส้นทาง น้ำ และความพร้อมร่างกายก่อนออกวิ่ง':'เตรียมไม้พาเดล ลูกพาเดล รองเท้าสำหรับสนาม และคู่ฝึกสำหรับบทรับส่งลูก')}</p>${items.map((label,i)=>`<label class="check"><input type="checkbox" data-court-check="${i}" ${checks.includes(i)?'checked':''}> ${label}</label>`).join('')}<p class="caption">เช็กสิ่งที่พร้อมจริงก่อนเริ่มฝึก</p><button class="button button-accent" data-act="court-plan" ${checks.length===items.length?'':'disabled'}>ดูบทเรียนตามวัน</button></section>`);
+  return screen('เตรียมอุปกรณ์และพื้นที่',`<section class="panel stack"><p class="eyebrow">เส้นทางมือใหม่ · B</p><p>${sportGuides[activeSportPath()]?.note || (isRunning()?'เช็กรองเท้า เส้นทาง น้ำ และความพร้อมร่างกายก่อนออกวิ่ง':'เตรียมไม้พาเดล ลูกพาเดล รองเท้าสำหรับสนาม และคู่ฝึกสำหรับบทรับส่งลูก')}</p>${items.map((label,i)=>`<label class="check"><input type="checkbox" data-court-check="${i}" ${checks.includes(i)?'checked':''}> ${label}</label>`).join('')}<button class="button button-accent" data-act="court-plan" ${checks.length===items.length?'':'disabled'}>ดูบทเรียนตามวัน</button></section>`);
 }
 function courtPanel(){
   const unlocked=unlockedSportLevel(),ratings=sportProgress().ratings, levels=sportPathLevels();
-  return `<section class="panel stack"><p class="eyebrow">เส้นทางมือใหม่ · C</p><h2>บทเรียน 3 ระดับ</h2><p>ตารางเลือกบทให้ตามวัน หรือแตะท่าเพื่อเน้นฝึกเอง เมื่อประเมินว่าทำได้ครบระดับจึงเปิดระดับถัดไป</p>${levels.map((l,i)=>`<div><h3>ระดับ ${i+1} · ${l.title}</h3><div class="button-row">${l.skills.map(id=>`<button type="button" class="button button-soft" data-court-skill="${id}" ${i>unlocked || isPathRestDay(state.day)?'disabled':''}>${moves[id].name} · ${i>unlocked?'ยังล็อก':ratings[id]==='yes'?(moves[id].reviewOnly?'เข้าใจแล้ว':'ทำได้'):ratings[id]==='retry'?'ฝึกซ้ำ':'เลือกฝึก'}</button>`).join('')}</div></div>`).join('')}${act(pathReadyTitle(),'court-ready','soft')}</section>`;
+  return `<section class="panel stack"><p class="eyebrow">เส้นทางมือใหม่ · C</p><h2>บทเรียน 3 ระดับ</h2><p>แตะท่าเพื่อฝึกเอง ผ่านครบแล้วเปิดระดับถัดไป</p>${levels.map((l,i)=>`<div><h3>ระดับ ${i+1} · ${l.title}</h3><div class="button-row">${l.skills.map(id=>`<button type="button" class="button button-soft" data-court-skill="${id}" ${i>unlocked || isPathRestDay(state.day)?'disabled':''}>${moves[id].name} · ${i>unlocked?'ยังล็อก':ratings[id]==='yes'?(moves[id].reviewOnly?'เข้าใจแล้ว':'ทำได้'):ratings[id]==='retry'?'ฝึกซ้ำ':'เลือกฝึก'}</button>`).join('')}</div></div>`).join('')}${act(pathReadyTitle(),'court-ready','soft')}</section>`;
 }
 function courtRating(){
   const m=training.steps[training.index].move;
