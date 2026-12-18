@@ -121,7 +121,7 @@ function foodProgress(total,goal,label) {
 const macroIcons = {protein:'egg', carbs:'wheat', fat:'drop'};
 const mealIcons = {'เช้า':'sunrise', 'กลางวัน':'sun', 'เย็น':'moon', 'ว่าง':'apple'};
 function nutritionCard(date,title='อาหารวันนี้',open=false) {
-  const entries=foodEntries(date), total=foodTotals(entries), {goals}=nutrition;
+  const entries=foodEntries(date), total=foodTotals(entries), goals=typeof dayGoals==='function'?dayGoals(date):nutrition.goals;
   const percent=goals.calories ? Math.min(100,100*total.calories/goals.calories) : 0;
   const left=goals.calories ? goals.calories-total.calories : 0;
   const side=goals.calories

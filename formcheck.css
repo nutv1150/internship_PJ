@@ -90,3 +90,30 @@ body.fc-lock { overflow: hidden; }
 .fc-rail-item.text-only .fc-rail-num { top: 6px; left: 6px; border-radius: 6px; }
 .fc-rail-item.text-only small { -webkit-line-clamp: 3; font-size: 12px; }
 @media (min-width: 860px) { .fc-rail { right: 16px; } .fc-rail-item { width: 120px; } .fc-rail-item small { font-size: 12px; } }
+
+/* ---- Meeting 18 ธ.ค.: เส้นหนาเห็นชัดจาก ~1 เมตร, เส้นตามท่า, กล้องแนวนอน ---- */
+.fc-lines path { stroke: var(--accent); stroke-width: 5px; filter: none; stroke-linecap: round; }
+.fc-lines path.fc-under { stroke: rgb(0 0 0 / .85); stroke-width: 10px; }
+.fc-center .fc-ticks { stroke-width: 5px; opacity: 1; }
+.fc-move .fc-axis { stroke: #fff; stroke-width: 5px; stroke-dasharray: 18 10; }
+.fc-move .fc-level { stroke: var(--accent); stroke-width: 6px; }
+.fc-band { fill: var(--accent); opacity: .18; }
+.fc-handle { position: absolute; left: 0; right: 0; height: 44px; transform: translateY(-50%); pointer-events: auto; cursor: ns-resize; touch-action: none; }
+.fc-handle span { position: absolute; left: 12px; top: 50%; transform: translateY(-130%); padding: 3px 10px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.fc-handle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 4px solid #000; background: var(--accent); }
+.fc-handle:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.fc-axis-tip { position: absolute; left: 12px; right: 140px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 8px 12px; border-radius: 10px; background: rgb(10 10 11 / .78); color: var(--ink); font-size: 14px; line-height: 1.5; pointer-events: none; }
+.fc-axis-tip b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+@media (min-width: 860px) { .fc-handle span { font-size: 18px; } .fc-axis-tip { font-size: 16px; right: 160px; } }
+
+/* แนวนอน: แถบเครื่องมือเป็นแนวตั้งชิดขวา ภาพท่าเรียงแนวนอนมุมซ้ายล่าง ให้คนเต็มจอกว้าง */
+.fc-status { pointer-events: none; }
+.fc.landscape .fc-top { left: auto; right: 0; bottom: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-end; padding: 8px; background: linear-gradient(270deg, rgb(0 0 0 / .6), transparent); }
+.fc.landscape .fc-top h2 { position: fixed; top: 10px; left: 12px; max-width: 50vw; text-shadow: 0 1px 3px #000; }
+.fc.landscape .fc-tools { flex-direction: column; flex-wrap: wrap-reverse; max-height: calc(100vh - 16px); align-content: flex-end; }
+.fc.landscape .fc-sep { width: 24px; height: 1px; margin: 4px 0; }
+.fc.landscape .fc-rail { top: auto; right: auto; left: 8px; bottom: 8px; }
+.fc.landscape .fc-rail-list { flex-direction: row; }
+.fc.landscape .fc-rail-item { width: 76px; }
+.fc.landscape .fc-axis-tip { left: auto; right: 72px; width: min(420px, 45vw); }
+.fc.landscape .fc-handle span { left: auto; right: 72px; }

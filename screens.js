@@ -81,6 +81,8 @@ function profile() {
       ${menuRow('target','เป้าหมาย','data-act="edit-goals"',esc(person.goal?.slice(0,2).join(' · ')||''))}
       ${menuRow('ruler','สัดส่วนร่างกาย','data-flow="edit-body"',body)}
       ${menuRow('apple','เป้าอาหารต่อวัน','data-act="food-setup"',nutrition.goals.calories?foodNumber.format(nutrition.goals.calories)+' kcal':'')}
+      ${menuRow('mic','เสียงโค้ช','data-open-voice',typeof voiceOn==='function'&&voiceOn()?'เปิด':'ปิด')}
+      ${menuRow('palette','ธีมสี','data-open-theme',typeof appThemes!=='undefined'?appThemes[currentTheme()].name:'')}
       ${menuRow('bell','การแจ้งเตือน','data-act="notifications"',person.notify?esc(person.time||'18:00'):'ปิด')}
       ${menuRow('settings','ตั้งค่าแอป','data-act="settings"')}
     </ul>

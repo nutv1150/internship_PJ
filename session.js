@@ -128,6 +128,7 @@ function exerciseCard(s, i, number) {
       <div class="ex-actions">
         <button type="button" class="button button-soft" data-add-row="${i}" data-type="work">+ เซ็ต</button>
         <button type="button" class="button button-soft" data-add-row="${i}" data-type="warm">+ วอร์มอัป</button>
+        ${typeof coachSetButton === 'function' ? coachSetButton(i) : ''}
         ${swaps.length ? swapSelect(i, swaps) : ''}
       </div>
     </div></article>`;
