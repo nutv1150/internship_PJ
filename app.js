@@ -360,7 +360,7 @@ function trialExpired() {
 function summary() {
   const session = state.last;
   const program = programs[session.mode];
-  return `<div class="page">${heading('สรุปผลการฝึก', '', `${program.options[session.option].name} · ${sessionPlanText(session)}ฝึกจริง ${session.minutes} นาที${sessionDetails(session)}`, 'home')}
+  return `<div class="page">${heading('สรุปผลการฝึก', '', `${typeof sessionTitle==='function'?sessionTitle(session):program.options[session.option].name} · ${sessionPlanText(session)}ฝึกจริง ${session.minutes} นาที${sessionDetails(session)}`, 'home')}
     <div class="work-grid">
       ${typeof flowSummaryNote==='function'?flowSummaryNote(session):''}${session.mode==='strength'?strengthSummary(session):''}${typeof nextWorkoutCard==='function'?nextWorkoutCard(session):''}
       <section class="panel"><h2>พัฒนาการของคุณ</h2>${stats()}

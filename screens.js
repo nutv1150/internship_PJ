@@ -114,7 +114,7 @@ function membership() {
 let filter='all', historyView='list', metric='count', month=new Date(), selectedDate='', detail;
 const metrics={count:'จำนวนครั้ง',minutes:'เวลา (นาที)',volume:'น้ำหนักรวม (กก. × ครั้ง)'};
 function volume(s) { return s.volume ?? (s.mode==='strength'?s.weight*s.reps:0); }
-function sessionTitle(s) {return programs[s.mode].options[s.option].name;}
+function sessionTitle(s) {return s.flow==='danceClass'?'คลาสเต้น 30 นาที':programs[s.mode].options[s.option].name;}
 function activityList(list) {
   return list.length?`<ul class="activity-list">${list.map(s=>`<li><button class="record-button" data-detail="${state.sessions.indexOf(s)}"><span class="mode-icon">${icon(programs[s.mode].symbol)}</span><span><b>${sessionTitle(s)}</b><small>${dateFormat.format(s.date)} · ${s.partial?'ออกกลางคัน':programs[s.mode].title}${s.example?' · ข้อมูลตัวอย่าง':''}</small></span><strong>${s.minutes} นาที</strong></button></li>`).join('')}</ul>`:'';
 }

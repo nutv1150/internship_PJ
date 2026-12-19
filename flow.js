@@ -217,30 +217,63 @@ function flowSetupCard() {
   if (state.mode === 'dance' && f.dance) {
     const lim = danceLimitKeys();
     return `<section class="flow-card"><div class="flow-card-head"><span class="eyebrow">ข้อจำกัดของฉัน</span>${flowButton('แก้ไข', 'redo-dance', 'link')}</div>
-      <div class="chip-row">${lim.length ? lim.map(k => chip('', danceLimitLabel[k])).join('') : chip('check', 'ไม่มีข้อจำกัด')}</div>
-      ${lim.length ? '<p class="caption">แอปเปลี่ยนท่าเสี่ยงให้อัตโนมัติ</p>' : ''}${cautionNote()}</section>`;
+      ${lim.length ? danceRules(lim) : `<div class="chip-row">${chip('check', 'ไม่มีข้อจำกัด')}</div>`}${cautionNote()}</section>${typeof danceClassCard === 'function' ? danceClassCard() : ''}`;
   }
   return '';
 }
 function flowPreviewNote() {
-  if (state.mode === 'dance' && training?.steps.some(s => s.swappedFrom)) return `<p class="notice">${icon('repeat')} เปลี่ยนท่าที่เสี่ยงตามข้อจำกัดแล้ว ${training.steps.filter(s => s.swappedFrom).length} ท่า</p>`;
-  if (state.mode === 'dance' && training?.steps.some(s => s.classWarn)) return `<p class="notice">ช่วงกระโดดในคลาส ให้ย่ำเท้าแทน</p>`;
+  if (state.mode === 'dance' && training?.steps.some(s => s.swappedFrom || s.classWarn)) {
+    const n = training.steps.filter(s => s.swappedFrom).length;
+    return `<div class="dance-preview-note">${n ? chip('repeat', n + ' ท่า', 'chip-accent') : ''}${danceRules(danceLimitKeys(), true)}</div>`;
+  }
   return '';
 }
 
 /* ---------- เต้น ---------- */
-const danceLimitLabel = { knee: 'เข่า', ankle: 'ข้อเท้า', back: 'หลังล่าง', shoulder: 'ไหล่', heart: 'หัวใจ / ความดัน', pregnant: 'ตั้งครรภ์', space: 'ห้องเล็ก / ห้ามเสียงดัง' };
+const danceLimitLabel = { knee: 'เข่า', ankle: 'ข้อเท้า', back: 'หลังล่าง', shoulder: 'ไหล่', wrist: 'ข้อมือ', neck: 'คอ', heart: 'หัวใจ / ความดัน', pregnant: 'ตั้งครรภ์', space: 'ห้องเล็ก / ห้ามเสียงดัง' };
+// ลักษณะการเคลื่อนไหวของท่าเต้นแต่ละท่า (ใช้ตัดสินว่าท่าไหนเสี่ยงกับอาการเจ็บไหน)
 const danceTags = {
-  salsa: ['pivot'], cumbia: ['pivot'], stomp: ['impact'], zumbaEight: ['pivot', 'impact'], zumba: ['jump', 'pivot', 'impact'],
-  bounce: ['deepSquat', 'impact'], rock: ['arch'], twoStep: ['travel'], runningMan: ['impact', 'pivot'], hiphopEight: ['impact'], hiphop: ['impact', 'pivot'],
-  armPop: ['shoulderFast'], chestPop: ['arch'], legPop: ['pivot'], armWave: ['overhead'], poppingEight: ['overhead', 'arch'], popping: ['overhead'],
-  jab: ['punch'], cross: ['punch', 'twistFast'], hook: ['punch', 'twistFast'], uppercut: ['punch', 'overhead'], frontKick: ['kick', 'impact'], combatEight: ['punch', 'kick', 'impact'], combat: ['punch', 'kick', 'impact', 'twistFast'],
+  march: [], merengue: [], stepTouch: [], guard: [],
+  salsa: ['pivot'], cumbia: ['pivot'], stomp: ['impact', 'deepSquat'], zumbaEight: ['pivot'], zumba: ['jump', 'pivot', 'impact', 'twistFast'],
+  bounce: ['deepSquat', 'impact'], rock: ['arch'], twoStep: ['travel'], runningMan: ['impact', 'pivot'], hiphopEight: ['deepSquat', 'impact', 'arch'], hiphop: ['jump', 'impact', 'pivot', 'deepSquat'],
+  armPop: ['shoulderFast'], chestPop: ['arch'], neckPop: ['neck'], legPop: ['kneeSnap'], armWave: ['overhead', 'wrist'], poppingEight: ['shoulderFast', 'arch', 'kneeSnap'], popping: ['overhead', 'shoulderFast', 'arch', 'kneeSnap', 'neck', 'wrist'],
+  jab: ['punch'], cross: ['punch', 'twistFast'], hook: ['punch', 'twistFast'], uppercut: ['punch', 'overhead'], frontKick: ['kick', 'impact'], combatEight: ['punch', 'kick', 'impact', 'twistFast'], combat: ['punch', 'kick', 'impact', 'twistFast', 'jump'],
 };
-const danceAvoid = { knee: ['jump', 'pivot', 'deepSquat', 'kick'], ankle: ['jump', 'impact'], back: ['arch', 'twistFast', 'kick'], shoulder: ['overhead', 'punch', 'shoulderFast'],
-  heart: ['jump', 'impact', 'kick'], pregnant: ['jump', 'impact', 'kick', 'twistFast'], space: ['jump', 'travel', 'impact'] };
+const danceTagLabel = { jump: 'กระโดด', pivot: 'หมุนหรือบิดบนเท้า', deepSquat: 'ย่อเข่าซ้ำ ๆ', kick: 'เตะ', kneeSnap: 'ดีดเข่า', impact: 'ลงเท้ากระแทก', arch: 'แอ่นหรือโยกลำตัว',
+  twistFast: 'บิดลำตัวเร็ว', overhead: 'ยกแขนเหนือศีรษะ', punch: 'ชกหรือยื่นแขนเร็ว', shoulderFast: 'กระตุกไหล่', wrist: 'สะบัดข้อมือ', neck: 'ขยับศีรษะ', travel: 'เคลื่อนที่ไกล' };
+// เจ็บตรงไหน → เลี่ยงการเคลื่อนไหวแบบไหน
+const danceAvoid = {
+  knee: ['jump', 'pivot', 'deepSquat', 'kick', 'kneeSnap', 'impact'], ankle: ['jump', 'impact', 'pivot'], back: ['arch', 'twistFast', 'kick', 'jump'],
+  shoulder: ['overhead', 'punch', 'shoulderFast'], wrist: ['punch', 'wrist'], neck: ['neck'],
+  heart: ['jump', 'impact', 'kick'], pregnant: ['jump', 'impact', 'kick', 'twistFast', 'arch'], space: ['jump', 'travel', 'impact'] };
+// วิธีเต้นตามคลาสวิดีโอให้ปลอดภัย (คลาสเปลี่ยนท่าแทนไม่ได้ จึงบอกวิธีปรับ)
+const danceClassCue = { knee: 'ไม่กระโดด ไม่หมุนบนเข่า ย่อแค่นิดเดียว', ankle: 'ย่ำเท้าแทนกระโดด ไม่หมุนบนปลายเท้า', back: 'ลำตัวตั้งตรง ไม่แอ่น ไม่บิดเร็ว ไม่เตะ',
+  shoulder: 'แขนต่ำกว่าไหล่ ชกเบา ๆ ระดับอก', wrist: 'กำมือหลวม ๆ ไม่สะบัดข้อมือ', neck: 'คงศีรษะนิ่ง ขยับแค่ลำตัว', heart: 'ย่ำแทนกระโดด เบาพอพูดเป็นประโยคได้',
+  pregnant: 'ย่ำแทนกระโดด ไม่เตะ ไม่บิดตัว', space: 'ย่ำอยู่กับที่ ไม่กระโดด' };
+// ไอคอนส่วนเต้น: รูปคนพร้อมจุดที่เจ็บ และไอคอนท่าที่ห้าม (แทนข้อความยาว)
+const dancePartDot = { knee: '<circle cx="9.6" cy="17.6" r="1.5"/><circle cx="14.4" cy="17.6" r="1.5"/>', ankle: '<circle cx="9.3" cy="20.6" r="1.4"/><circle cx="14.7" cy="20.6" r="1.4"/>',
+  back: '<rect x="10.3" y="9.6" width="3.4" height="4" rx="1"/>', shoulder: '<circle cx="8" cy="7.4" r="1.6"/><circle cx="16" cy="7.4" r="1.6"/>',
+  wrist: '<circle cx="5.1" cy="13.2" r="1.4"/><circle cx="18.9" cy="13.2" r="1.4"/>', neck: '<rect x="10.8" y="5.3" width="2.4" height="2.2" rx=".9"/>' };
+const dancePartSym = { heart: 'heart', pregnant: 'female', space: 'quiet' };
+function dancePartIcon(k) {
+  if (dancePartSym[k]) return icon(dancePartSym[k]);
+  return `<svg class="icon body-icon dance-part" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M8 7h8l-1 7H9z"/><path d="m8 7-3 6m11-6 3 6M10 14l-.6 7M14 14l.6 7"/><g class="dance-part-hi" stroke="none">${dancePartDot[k] || ''}</g></svg>`;
+}
+const danceTagIcon = { jump: 'trendUp', pivot: 'rotate', deepSquat: 'trendDown', kick: 'run', kneeSnap: 'bolt', impact: 'step', arch: 'wave', twistFast: 'repeat',
+  overhead: 'height', punch: 'fist', shoulderFast: 'bolt', wrist: 'swap', neck: 'rotate', travel: 'arrow' };
+function danceBan(t) { return `<span class="dance-ban" title="ห้าม${danceTagLabel[t]}" role="img" aria-label="ห้าม${danceTagLabel[t]}">${icon(danceTagIcon[t] || 'ban')}</span>`; }
+// แสดงไม่เกิน 4 ไอคอนต่อจุด ที่เหลือรวมเป็น +n (ชี้ค้างเพื่อดูชื่อ)
+function danceBans(k) {
+  const all = danceAvoid[k].filter(t => t !== 'travel' || k === 'space'), more = all.slice(4);
+  return all.slice(0, 4).map(danceBan).join('') + (more.length ? `<span class="dance-ban-more" title="${more.map(t => 'ห้าม' + danceTagLabel[t]).join(' · ')}">+${more.length}</span>` : '');
+}
+function danceRuleRow(k) {
+  return `<div class="dance-rule"><span class="dance-rule-part">${dancePartIcon(k)}<small>${danceLimitLabel[k]}</small></span><span class="dance-rule-bans">${danceBans(k)}</span></div>`;
+}
+function danceRules(keys, mini = false) { return keys.length ? `<div class="dance-rules${mini ? ' dance-rules-mini' : ''}">${keys.map(danceRuleRow).join('')}</div>` : ''; }
 const danceSafe = ['stepTouch', 'march', 'merengue', 'guard'];
 function danceLimitKeys() {
-  const d = person.flow?.dance; if (!d) return [];
+  const d = person.flow?.dance || {};
   const keys = new Set(d.limits || []);
   (person.body?.pain || []).forEach(k => { if (danceAvoid[k]) keys.add(k); });
   const scr = person.body?.screen || [];
@@ -249,24 +282,28 @@ function danceLimitKeys() {
   if (d.space) keys.add('space');
   return [...keys].filter(k => danceAvoid[k]);
 }
+function danceAvoidText(k) { return danceAvoid[k].filter(t => t !== 'travel' || k === 'space').map(t => danceTagLabel[t]).join(' · '); }
 function flowFilterDance(steps) {
   const lim = danceLimitKeys(); if (!lim.length) return steps;
   const avoid = new Set(lim.flatMap(k => danceAvoid[k]));
+  const risky = id => (danceTags[id] || []).some(t => avoid.has(t));
   const used = new Set(steps.map(s => s.move.id));
   return steps.map(s => {
     const bad = (danceTags[s.move.id] || []).filter(t => avoid.has(t));
     if (!bad.length || s.phase !== 1) return s;
-    if (s.video) return { ...s, classWarn: true };
-    const sub = danceSafe.find(id => !used.has(id)) || 'march';
+    const why = lim.filter(k => bad.some(t => danceAvoid[k].includes(t)));
+    const reason = 'เลี่ยง' + [...new Set(bad)].map(t => danceTagLabel[t]).join(' ') + ' (' + why.map(k => danceLimitLabel[k]).join(', ') + ')';
+    if (s.video) return { ...s, classWarn: true, classCue: why.map(k => danceClassCue[k]), classKeys: why };
+    const sub = danceSafe.find(id => !used.has(id) && !risky(id)) || 'march';
     used.add(sub);
-    return { ...s, move: moves[sub], swappedFrom: s.move.name };
+    return { ...s, move: moves[sub], swappedFrom: s.move.name, swappedWhy: reason, swapBans: [...new Set(bad)] };
   });
 }
 function intakeDance() {
   const d = person.flow?.dance || {};
   const pre = d.limits || bodyLimits().filter(k => danceAvoid[k]);
   return screen('เริ่มเต้น', `<form id="flow-dance" class="panel stack">
-    <fieldset class="form-group"><legend>ข้อจำกัดของร่างกาย</legend>${choiceGroup('limits', ['knee', 'ankle', 'back', 'shoulder', 'heart', 'pregnant'].map(k => [k, danceLimitLabel[k]]), pre, true)}</fieldset>
+    <fieldset class="form-group"><legend>เจ็บตรงไหน</legend>${tiles('limits', ['knee', 'ankle', 'back', 'shoulder', 'wrist', 'neck', 'heart', 'pregnant'].map(k => [k, k === 'heart' ? 'หัวใจ' : danceLimitLabel[k], dancePartIcon(k)]), pre, true, 'tiles-4 dance-limit-tiles')}</fieldset>
     <fieldset class="form-group"><legend>พื้นที่</legend>${tiles('space', [['', 'ปกติ', 'home'], ['small', 'ห้องเล็ก · เงียบ', 'quiet']], d.space ? 'small' : '', false, 'tiles-2')}</fieldset>
     <fieldset class="form-group"><legend>ระดับ</legend>${tiles('level', [['new', 'ไม่เคย', 'sprout'], ['some', 'เคยบ้าง', 'trendUp'], ['often', 'ประจำ', 'medal']], d.level || '')}</fieldset>
     <fieldset class="form-group"><legend>สไตล์</legend>${tiles('style', programs.dance.options.map((o, i) => [String(i), o.name === 'BODYCOMBAT' ? 'BodyCombat' : o.name, ['music', 'mic', 'wave', 'fist'][i] || 'music']), String(d.style ?? ''), false, 'tiles-4')}</fieldset>
@@ -278,12 +315,12 @@ function submitDance(fields) {
   saveFlow(); state.option = flowData().dance.style; show('setup', false);
 }
 // อาการเจ็บหลังฝึก → เพิ่มเป็นข้อจำกัด และนับซ้ำ
-const painMap = { 'ไหล่': 'shoulder', 'หลัง': 'back', 'เข่า': 'knee', 'ข้อเท้า': 'ankle' };
+const painMap = { 'ไหล่': 'shoulder', 'หลัง': 'back', 'เข่า': 'knee', 'ข้อเท้า': 'ankle', 'ข้อมือ': 'wrist', 'คอ': 'neck' };
 function notePain(pain) {
   const key = painMap[pain]; if (!key) return;
   const f = flowData();
   f.painLog[key] = (f.painLog[key] || 0) + 1;
-  if (f.dance && !f.dance.limits.includes(key)) f.dance.limits.push(key);
+  if (f.dance) { f.dance.limits ||= []; if (!f.dance.limits.includes(key)) f.dance.limits.push(key); }
   saveFlow();
 }
 function flowSummaryNote(session) {

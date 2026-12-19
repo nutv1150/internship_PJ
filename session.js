@@ -187,7 +187,7 @@ function warmPage(program, warm) {
       <button type="button" class="warm-btn" data-warm-prev aria-label="ท่าก่อนหน้า" ${w.i ? '' : 'disabled'}>${icon('back')}</button>
       <button type="button" class="warm-btn warm-play" data-warm-play aria-label="${w.playing ? 'หยุด' : 'เล่น'}">${icon(w.playing ? 'pause' : 'play')}</button>
       <button type="button" class="warm-btn" data-warm-next aria-label="ท่าถัดไป">${icon('arrow')}</button></div>`}
-    <div class="warm-actions">${button(finished ? 'ไปท่าฝึก' : 'เริ่มท่าฝึก', 'data-to-work', 'accent', 'arrow')}${finished ? '' : `<button type="button" class="button button-link" data-skip-warm>ข้ามวอร์มอัป</button>`}</div></div>`;
+    <div class="warm-actions">${button(state.mode === 'dance' ? (finished ? 'ไปเต้นจริง' : 'เริ่มเต้นจริง') : finished ? 'ไปท่าฝึก' : 'เริ่มท่าฝึก', 'data-to-work', 'accent', 'arrow')}${finished ? '' : `<button type="button" class="button button-link" data-skip-warm>ข้ามวอร์มอัป</button>`}</div></div>`;
 }
 function warmGo(i) {
   const warm = training.steps.map((s, k) => [s, k]).filter(([s]) => s.phase === 0);
@@ -219,7 +219,7 @@ function sessionPage() {
   const indexed = training.steps.map((s, i) => [s, i]);
   const warm = indexed.filter(([s]) => s.phase === 0), work = indexed.filter(([s]) => s.phase === 1), cool = indexed.filter(([s]) => s.phase === 2);
   const warmDone = warm.filter(([s]) => s.done).length, warmFinished = warm.length && warmDone === warm.length;
-  if (training.view === 'warm' && warm.length) return warmPage(program, warm);
+  if ((training.view === 'warm' || state.mode === 'dance') && warm.length) return warmPage(program, warm);
   const block = (cls, title, sym, list, extra = '', body = list.map(card).join('')) => list.length ? `<section class="session-block ${cls}" id="block-${cls}">
       <div class="block-head"><h2>${icon(sym)}${title}</h2>${extra}</div>${body}</section>` : '';
   const cards = (warm.length ? `<button type="button" class="block-reopen warm-back" data-reopen-warm>${icon('flame')}วอร์มอัป ${warmFinished ? (training.warmSkipped ? '· ข้ามแล้ว' : '· เสร็จแล้ว') : warmDone + '/' + warm.length}${icon('chevron')}</button>` : '')
@@ -369,6 +369,21 @@ function finishSession() {
   showFeedback(training.partial);
 }
 
+// เต้น: จบหน้าวอร์มอัปแล้วไปหน้าเต้นจริง (หน้าทีละท่า) ที่ท่าแรกหลังวอร์ม
+function danceToWork() {
+  if (state.mode !== 'dance') return false;
+  clearInterval(warmTimer); if (training.warm) training.warm.playing = false;
+  training.view = 'work'; training.set = 0;
+  training.index = Math.max(0, training.steps.findIndex(s => s.phase !== 0));
+  show('lesson', false); window.scrollTo(0, 0); return true;
+}
+function backToDanceWarm() {
+  stopTimers(); training.view = 'warm';
+  if (training.warm) { training.warm.playing = false; training.warm.left = 0; if (training.warmSkipped) training.warm.i = 0; }
+  if (training.warmSkipped) { training.steps.forEach(s => { if (s.phase === 0) s.done = false; }); training.warmSkipped = false; }
+  show('session', false); window.scrollTo(0, 0);
+}
+
 document.addEventListener('click', e => {
   if (state.page !== 'session' || !training) return;
   const b = e.target.closest('button');
@@ -380,12 +395,13 @@ document.addEventListener('click', e => {
     training.steps.forEach(s => { if (s.phase === 0) s.done = true; });
     training.warmSkipped = true;
     if (training.rest && training.steps[training.rest.timer]?.phase === 0) training.rest = null;
+    if (danceToWork()) return;
     training.view = 'work'; rerenderSession(); window.scrollTo(0, 0); return;
   }
   if ('warmPlay' in d) { warmToggle(); return; }
   if ('warmNext' in d) { warmGo(training.warm.i + 1); return; }
   if ('warmPrev' in d) { warmGo(training.warm.i - 1); return; }
-  if ('toWork' in d) { clearInterval(warmTimer); if (training.warm) training.warm.playing = false; training.view = 'work'; if (training.rest && training.steps[training.rest.timer]?.phase === 0) training.rest = null; rerenderSession(); window.scrollTo(0, 0); return; }
+  if ('toWork' in d) { if (danceToWork()) return; clearInterval(warmTimer); if (training.warm) training.warm.playing = false; training.view = 'work'; if (training.rest && training.steps[training.rest.timer]?.phase === 0) training.rest = null; rerenderSession(); window.scrollTo(0, 0); return; }
   if ('reopenWarm' in d) { training.view = 'warm'; if (training.warm) { training.warm.playing = false; if (training.warmSkipped) { training.warm.i = 0; training.warm.left = 0; } } if (training.warmSkipped) { training.steps.forEach(s => { if (s.phase === 0) s.done = false; }); training.warmSkipped = false; } rerenderSession(); window.scrollTo(0, 0); return; }
   if (d.addRow !== undefined) { addRow(+d.addRow, d.type); return; }
   if (d.removeRow !== undefined) { removeRow(+d.removeRow, +d.row); return; }

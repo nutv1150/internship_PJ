@@ -1209,3 +1209,56 @@ body { line-height: 1.65; }
 .step-swap svg { width: 14px; height: 14px; }
 .step-swap:hover, .step-swap:focus-within { border-color: var(--accent); color: var(--accent); }
 .step-swap select { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; font-size: 16px; }
+
+/* คลาสเต้น 30 นาที (YouTube) */
+.dance-class-card{margin-top:.75rem}
+.dance-class-card .dc-src{display:inline-flex;align-items:center;gap:.3rem;color:var(--muted);font-size:.8rem}
+.dance-class-card .dc-src .icon{width:14px;height:14px}
+.dance-class-video{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:#000}
+.dance-class-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dc-poster{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;cursor:pointer;display:grid;place-items:center}
+.dc-poster span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(255,0,0,.9);color:#fff}
+.dc-poster .icon{width:28px;height:28px;fill:currentColor}
+.dance-class-credit{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin:0}
+.dance-class-credit .icon{width:14px;height:14px;color:#ff3b30}
+.dance-class-credit a{color:inherit;text-decoration:underline}
+.dc-bar{display:flex;gap:3px;width:100%}
+.dc-seg{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;padding:.45rem .1rem;border:1px solid var(--outline);border-radius:10px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.dc-seg .icon{width:20px;height:20px}
+.dc-seg small{font-size:.7rem;font-weight:700}
+.dc-seg.on{background:var(--accent-bg);border-color:var(--accent);color:var(--text,#fff)}
+.dc-seg-0 .icon{color:#ffb74d}
+.dc-seg-1 .icon{color:#4fc3f7}
+.dc-seg-2 .icon{color:var(--accent,#a3e635)}
+.dc-seg-3 .icon{color:#b39ddb}
+.dc-finish .button{width:100%}
+.dc-now{display:flex;align-items:center;gap:.5rem}
+.dc-now .icon{width:26px;height:26px;color:var(--accent)}
+.dc-now strong{font-size:1.15rem}
+.dc-now small{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+/* ข้อจำกัดส่วนเต้น: รูปคนจุดที่เจ็บ + ไอคอนท่าที่ห้าม */
+.dance-rules{display:grid;gap:.5rem}
+.dance-rule{display:flex;align-items:center;gap:.75rem;padding:.5rem .6rem;border:1px solid var(--outline);border-radius:12px}
+.dance-rule-part{display:grid;justify-items:center;min-width:3.4rem;gap:.1rem}
+.dance-rule-part .icon{width:34px;height:34px}
+.dance-rule-part small{font-size:.72rem;color:var(--muted)}
+.dance-part{stroke-width:1.2}
+.dance-part-hi{fill:#ff5a5f}
+.dance-rule-bans{display:flex;flex-wrap:wrap;gap:.4rem}
+.dance-ban{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,90,95,.10);border:1.5px solid rgba(255,90,95,.55);color:#ffb3b5}
+.dance-ban .icon{width:18px;height:18px}
+.dance-ban::after{content:"✕";position:absolute;top:-3px;right:-3px;width:14px;height:14px;display:grid;place-items:center;border-radius:50%;background:#ff5a5f;color:#fff;font-size:8px;font-weight:700;line-height:1}
+.dance-ban-more{display:grid;place-items:center;min-width:28px;height:28px;padding:0 .35rem;border-radius:14px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--muted);font-size:.75rem;font-weight:700}
+.dance-rules-mini .dance-rule{padding:.35rem .5rem}
+.dance-rules-mini .dance-rule-part .icon{width:26px;height:26px}
+.dance-rules-mini .dance-ban{width:28px;height:28px}
+.dance-rules-mini .dance-ban .icon{width:15px;height:15px}
+.dance-preview-note{display:grid;gap:.5rem}
+.dance-preview-note>.chip{justify-self:start}
+.dance-swap{display:flex;align-items:center;gap:.5rem}
+.dance-swap .dance-ban{width:28px;height:28px}
+.dance-swap .dance-ban .icon{width:15px;height:15px}
+.dance-limit-tiles .tile-icon .body-icon{width:42px;height:42px;stroke-width:1.2}
+.dance-more{border:1px solid var(--outline);border-radius:12px;padding:.4rem .7rem}
+.dance-more summary{display:flex;align-items:center;gap:.4rem;cursor:pointer;color:var(--muted);font-size:.9rem}
+.dance-more summary .icon{width:18px;height:18px}

@@ -219,14 +219,19 @@ document.addEventListener('click',e=>{
     case 'start':
       if (!training.steps.length) break;
       training.started=true;training.startedAt=Date.now();
-      training.steps.forEach(s=>s.left=adjustedSeconds(s));training.view=training.steps.some(s=>s.phase===0)?'warm':'work';show(state.mode==='strength'?'session':'lesson',false);break;
+      training.steps.forEach(s=>s.left=adjustedSeconds(s));training.view=training.steps.some(s=>s.phase===0)?'warm':'work';
+      // เต้น: วอร์มอัปแยกเป็นหน้าของตัวเองแบบเดียวกับเวท แล้วค่อยเข้าหน้าเต้นจริง
+      if(state.mode==='dance'&&training.view==='work')training.index=Math.max(0,training.steps.findIndex(s=>s.phase!==0));
+      show(state.mode==='strength'||(state.mode==='dance'&&training.view==='warm')?'session':'lesson',false);break;
     case 'clock':toggleClock(b);break;
     case 'beat':playBeat();break;
     case 'pause':training.restBetweenSets=false;training.restSeconds=training.steps[training.index].move.dose.restSeconds || 30;show('rest',false);break;
     case 'resume':show(state.page==='exit'?exitFrom:'lesson',false);break;
     case 'prev':
       stopTimers();
-      if(training.set>0)training.set--;else if(training.index>0){training.index--;training.set=0;}else{leave();break;}
+      if(training.set>0)training.set--;
+      else if(state.mode==='dance'&&training.steps[training.index-1]?.phase===0){backToDanceWarm();break;}
+      else if(training.index>0){training.index--;training.set=0;}else{leave();break;}
       show('lesson',false);break;
     case 'next':case 'skip':advance(d.act==='skip');break;
     case 'leave':leave();break;

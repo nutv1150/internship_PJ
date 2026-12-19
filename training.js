@@ -171,7 +171,7 @@ function preview() {
       <div class="section-heading"><h2>ท่าฝึก (${training.steps.length})</h2>${chip('dumbbell',equipment)}</div>
       ${restDay ? '<p class="caption">วันพัก · เลือกวันฝึกในปฏิทิน</p>' : ''}
       ${isRunning() && training.steps.length ? '<p class="caption">ฝึกเบาๆ พอพูดได้</p>' : ''}
-      <ol class="step-list">${training.steps.map((s,index)=>`<li${previewEditable(s)?' class="step-editable"':''}><button type="button" data-guide="${index}">${stepThumb(s.move)}<span class="step-text"><strong>${s.move.name}</strong><small>${s.focus?'เน้น'+s.focus:s.cardio?'คาร์ดิโอเสริม':s.swappedFrom?'แทน '+esc(s.swappedFrom):s.move.pack||s.edited?esc(s.move.muscles):label(s)}</small></span><span class="step-dose">${stepDose(s)}</span></button>${previewEditable(s)?previewEdit(s,index):''}</li>`).join('')}</ol>
+      <ol class="step-list">${training.steps.map((s,index)=>`<li${previewEditable(s)?' class="step-editable"':''}><button type="button" data-guide="${index}">${stepThumb(s.move)}<span class="step-text"><strong>${s.move.name}</strong><small>${s.focus?'เน้น'+s.focus:s.cardio?'คาร์ดิโอเสริม':s.swappedFrom?'↻ '+esc(s.swappedFrom):s.move.pack||s.edited?esc(s.move.muscles):label(s)}</small></span><span class="step-dose">${stepDose(s)}</span></button>${previewEditable(s)?previewEdit(s,index):''}</li>`).join('')}</ol>
       <div class="start-dock"><button class="button button-accent wide" data-act="start" ${restDay?'disabled':''}>${icon('play')} เริ่มฝึก</button>${state.mode==='dance'?act('ฝึกเป็นแล้ว · ข้ามไปคลาสเต็ม','jump-class','link'):''}</div>
     </section>${hasSportPath()?courtPanel():''}</div></div>`;
 }
@@ -298,11 +298,11 @@ function moveGuide(s) {
     ${typeof formCheckButton === 'function' ? formCheckButton(m, 'fc-lesson') : ''}
     <div class="dose-tiles">${prescription}</div>
     ${s.interval?`<p>วิ่งเบา ${durationText(s.interval.run)} → เดิน ${durationText(s.interval.walk)} · ${intervalRounds(s)} รอบ</p>`:''}
-    <div class="guide-tabs" role="tablist" aria-label="รายละเอียดท่า">${['วิธีทำ','ผิด-ถูก','ท่าง่ายกว่า'].map((label,i)=>`<button type="button" role="tab" id="guide-tab-${i}" data-guide-tab="${i}" aria-controls="guide-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${label}</button>`).join('')}</div>
+    ${state.mode==='dance'?`<details class="dance-more"><summary>${icon('list')}<span>วิธีทำ</span></summary>`:''}<div class="guide-tabs" role="tablist" aria-label="รายละเอียดท่า">${['วิธีทำ','ผิด-ถูก','ท่าง่ายกว่า'].map((label,i)=>`<button type="button" role="tab" id="guide-tab-${i}" data-guide-tab="${i}" aria-controls="guide-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${label}</button>`).join('')}</div>
     <section role="tabpanel" id="guide-panel-0" aria-labelledby="guide-tab-0"><ol class="method">${m.instructions.map(line=>'<li>'+line+'</li>').join('')}</ol>
     <dl class="tips"><dt>หายใจ</dt><dd>${m.breathing}</dd><dt>กล้ามเนื้อ</dt><dd>${m.muscles}</dd><dt>ข้อควรระวัง</dt><dd>${m.caution}</dd></dl></section>
     <section role="tabpanel" id="guide-panel-1" aria-labelledby="guide-tab-1" hidden>${m.mistakes.map(([mistake,fix])=>`<div class="form-tip"><strong>มักพลาด · ${mistake}</strong><p>วิธีแก้ · ${fix}</p></div>`).join('')}</section>
-    <section role="tabpanel" id="guide-panel-2" aria-labelledby="guide-tab-2" hidden><p class="form-tip">${m.easier}</p></section>`;
+    <section role="tabpanel" id="guide-panel-2" aria-labelledby="guide-tab-2" hidden><p class="form-tip">${m.easier}</p></section>${state.mode==='dance'?'</details>':''}`;
 }
 function inspectMove() {
   const step=libraryStep || training.steps[inspectedStep];
@@ -408,6 +408,7 @@ function setTable(s) {
 function lesson() {
   const s=training.steps[training.index], m=s.move;
   return screen(m.name,`${prFlash()}<section class="panel lesson-content"><div class="lesson-progress"><span class="eyebrow">${s.move.beatCues?(s.move.beatCues.length===8 && s.move.id.endsWith("Eight")?"ชุด 8 จังหวะ":"ท่าพื้นฐาน"):phases[s.phase]}</span><b>${training.index+1}/${training.steps.length}</b><span class="bar" aria-hidden="true"><i style="width:${Math.round((training.index+1)/training.steps.length*100)}%"></i></span></div>${moveGuide(s)}
+    ${s.swappedWhy?`<p class="notice dance-swap">${icon('repeat')}<span>${esc(s.swappedFrom)}</span>${typeof danceBan==='function'?(s.swapBans||[]).map(danceBan).join(''):''}</p>`:''}${s.classKeys&&typeof danceRules==='function'?danceRules(s.classKeys,true):''}
     ${s.sets.length?setTable(s):''}
     ${s.move.beatCues?beatPanel(s.move):''}
     ${state.mode==='dance' && !s.video && s.phase!==2?act('ข้ามไปคลาสเต็ม','jump-class','link'):''}
@@ -428,7 +429,7 @@ function feedback() {
   return screen('ก่อนบันทึกผล',`<form class="panel stack" id="feedback"><p>${training.partial?'บันทึกเฉพาะส่วนที่ทำแล้ว':'ฝึกครบแล้ว'}</p>
     <p class="caption">เวลาตามแผน ${durationText(trainingSeconds())}</p>
     <fieldset class="form-group"><legend>เหนื่อยแค่ไหน</legend>${tiles('fatigue',[['เบา','เบา','faceEasy'],['ปานกลาง','พอดี','faceOk'],['หนัก','หนัก','faceHard']],draftFeedback.fatigue||'ปานกลาง')}</fieldset>
-    ${selectField('จุดที่ปวด','pain',['ไม่มี','ไหล่','หลัง','เข่า','ข้อเท้า','อื่น ๆ'],draftFeedback.pain)}
+    ${selectField('จุดที่ปวด','pain',['ไม่มี','ไหล่','หลัง','เข่า','ข้อเท้า','ข้อมือ','คอ','อื่น ๆ'],draftFeedback.pain)}
     <label class="field">เวลาที่ฝึก (นาที)<input type="number" name="minutes" min="0" max="600" required value="${draftFeedback.minutes}"></label>
     <p id="problem" role="alert"></p><button class="button button-accent">บันทึกผล</button></form>`);
 }
